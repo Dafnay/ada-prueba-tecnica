@@ -10,7 +10,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint . --max-warnings 0",
-    "lint:styles": "stylelint \"src/**/*.{css,vue}\""
+    "lint:styles": "stylelint \"src/**/*.{css,vue}\"",
+    "e2e:install": "PLAYWRIGHT_BROWSERS_PATH=0 playwright install chromium",
+    "test:e2e": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test"
   },
   "dependencies": {
     "@primeuix/themes": "^1.2.0",
@@ -22,7 +24,9 @@
     "vue-router": "^4.5.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
     "@vitejs/plugin-vue": "^5.2.3",
     "@vue/test-utils": "2.6.0",
     "eslint": "10.16.0",

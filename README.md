@@ -106,6 +106,30 @@ npm --prefix frontend run lint:styles
 
 Los colores salen del preset de PrimeVue (`src/theme/preset.js`, Aura con primario `sky`) como variables `--p-*`. El resto de valores son tokens propios `--app-*` en `src/styles/tokens.css`, que documenta también los dos únicos puntos de corte admitidos: `48rem` y `64rem`.
 
+### Pruebas end-to-end (Playwright)
+
+Recorren la app en Chromium contra la API real, en dos tamaños: escritorio y móvil (360 px de ancho). En cada página comprueban la accesibilidad con axe (WCAG 2.1 AA, sin fallos graves ni críticos) y que no haya scroll horizontal.
+
+1. Levanta la API (solo el servicio `api`, sin MySQL):
+
+   ```bash
+   docker compose --profile api up --build -d api
+   ```
+
+2. La primera vez, descarga Chromium. Se guarda dentro de `frontend/node_modules`, no en la caché global de Playwright:
+
+   ```bash
+   npm --prefix frontend run e2e:install
+   ```
+
+3. Lanza las pruebas (arrancan Vite solas):
+
+   ```bash
+   npm --prefix frontend run test:e2e
+   ```
+
+Usa siempre los scripts de npm y no `npx playwright test`: los scripts fijan `PLAYWRIGHT_BROWSERS_PATH=0`, que es lo que hace que Playwright busque Chromium en `node_modules`. Esa sintaxis es de shell POSIX; en Windows, lánzalos desde WSL o Git Bash. Si la API no responde, las pruebas paran con un mensaje que dice cómo levantarla.
+
 ### Integración continua
 
 `.github/workflows/ci.yml` pasa los tests del backend (JDK 22) y los tests, el lint y el lint de estilos del frontend (Node 22) en cada push y pull request.

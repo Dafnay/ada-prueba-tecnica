@@ -36,8 +36,8 @@ import Card from 'primevue/card'
   padding: var(--app-space-5);
 }
 .login__card {
-  width: var(--app-width-narrow);
-  max-width: 100%;
+  width: 100%;
+  max-width: var(--app-width-narrow);
 }
 .hint {
   color: var(--p-text-muted-color);
