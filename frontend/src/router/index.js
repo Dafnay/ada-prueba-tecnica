@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter } from 'vue-router'
 import AppLayout from '../layouts/AppLayout.vue'
 import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue'
@@ -33,5 +33,3 @@ export function createAppRouter(history) {
 
   return router
 }
-
-export default createAppRouter(createWebHistory())

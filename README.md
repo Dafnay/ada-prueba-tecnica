@@ -72,7 +72,7 @@ http://localhost:5173 — Vite proxifica `/api` hacia `:8080`. CORS también adm
 
 Con la API y el front levantados, abre http://localhost:5173/login y entra con cualquiera de los [usuarios demo](#usuarios-demo) (contraseña `password`). Al entrar llegas a la página de inicio, que te saluda por tu nombre; el cuadro de mando llegará en la siguiente fase.
 
-La sesión se guarda en el navegador, así que sigue abierta aunque recargues la página.
+La sesión se guarda en el navegador, así que sigue abierta aunque recargues la página. Dura 24 horas: al caducar, o si la API la rechaza (401), se cierra sola y vuelves al login.
 
 Las pantallas de la app exigen sesión: si abres cualquiera sin haber entrado, te lleva al login y, al entrar, vuelve a la que querías abrir. La cabecera muestra tu nombre y el botón **Cerrar sesión**: en escritorio, arriba a la derecha; en móvil, en una segunda línea bajo el título y con el botón reducido a su icono.
 

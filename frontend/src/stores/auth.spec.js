@@ -63,6 +63,31 @@ describe('useAuthStore', () => {
     expect(auth.expiresAt).toBe(Number(future))
   })
 
+  it('descarta una sesión caducada al crearse', () => {
+    localStorage.setItem('ada_token', 't-9')
+    localStorage.setItem('ada_username', 'x')
+    localStorage.setItem('ada_display_name', 'Equis')
+    localStorage.setItem('ada_expires_at', String(Date.now() - 1000))
+
+    const auth = useAuthStore()
+
+    expect(auth.token).toBe('')
+    for (const key of ['ada_token', 'ada_username', 'ada_display_name', 'ada_expires_at']) {
+      expect(localStorage.getItem(key)).toBeNull()
+    }
+  })
+
+  it('descarta una sesión sin caducidad', () => {
+    localStorage.setItem('ada_token', 't-9')
+    localStorage.setItem('ada_username', 'x')
+
+    const auth = useAuthStore()
+
+    expect(auth.token).toBe('')
+    expect(localStorage.getItem('ada_token')).toBeNull()
+    expect(localStorage.getItem('ada_username')).toBeNull()
+  })
+
   it('login guarda la sesión que devuelve la API', async () => {
     authApi.login.mockResolvedValue({
       token: 't',

@@ -34,6 +34,12 @@ export const useAuthStore = defineStore('auth', () => {
     Object.values(KEYS).forEach((key) => localStorage.removeItem(key))
   }
 
+  // Una sesión caducada no se reutiliza: se borra al cargar. Sin caducidad guardada,
+  // expiresAt vale 0 y también cuenta como caducada.
+  if (expiresAt.value <= Date.now()) {
+    clearSession()
+  }
+
   async function login(user, password) {
     const session = await authApi.login(user, password)
     setSession(session)

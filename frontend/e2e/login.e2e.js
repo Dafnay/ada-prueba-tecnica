@@ -79,3 +79,25 @@ test('un nombre muy largo se recorta y no desborda la cabecera', async ({ page }
     await expect(name).toHaveCSS('text-overflow', 'ellipsis')
   }
 })
+
+test('una sesión caducada lleva al login', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('sesion-caducada-puesta')) return
+    sessionStorage.setItem('sesion-caducada-puesta', '1')
+    localStorage.setItem('ada_token', 'token-caducado')
+    localStorage.setItem('ada_username', 'eneko.irigoyen')
+    localStorage.setItem('ada_display_name', 'Eneko Irigoyen')
+    localStorage.setItem('ada_expires_at', String(Date.now() - 1000))
+  })
+
+  await page.goto('/')
+
+  await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
+  expect(pathnameOf(page)).toBe('/login')
+  const leftovers = await page.evaluate(() =>
+    ['ada_token', 'ada_username', 'ada_display_name', 'ada_expires_at'].filter((key) =>
+      localStorage.getItem(key)
+    )
+  )
+  expect(leftovers).toEqual([])
+})
