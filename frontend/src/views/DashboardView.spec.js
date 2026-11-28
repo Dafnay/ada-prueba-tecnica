@@ -20,7 +20,11 @@ const RESULT = {
     closedOnTimeRate: 0.745,
     avgDaysToClose: 14.38
   },
-  attention: []
+  attention: [],
+  byResponsable: [{ key: 'Ana Ruiz', label: 'Ana Ruiz', total: 4, overdue: 3 }],
+  bySection: [{ key: 'SEGURIDAD', label: 'Seguridad', total: 4, overdue: 3 }],
+  byHotel: [{ key: 'Hotel Uno', label: 'Hotel Uno', total: 4, overdue: 3 }],
+  byPriority: [{ key: 'CRITICAL', label: 'Crítica', total: 4, overdue: 3 }]
 }
 
 function attentionItem(id, overrides = {}) {
@@ -137,6 +141,7 @@ describe('DashboardView', () => {
 
   it('con 1 usa el singular', async () => {
     loadDashboard.mockResolvedValue({
+      ...RESULT,
       kpis: { ...RESULT.kpis, pending: 2, open: 1, inProgress: 1, closed: 1, closedOnTimeRate: 1 }
     })
     const { wrapper } = await mountDashboard()
@@ -148,6 +153,7 @@ describe('DashboardView', () => {
 
   it('sin datos muestra —', async () => {
     loadDashboard.mockResolvedValue({
+      ...RESULT,
       kpis: {
         ...RESULT.kpis,
         pending: 0,
@@ -238,12 +244,27 @@ describe('DashboardView', () => {
 
     expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual([
       'Cifras clave',
-      'Requiere atención'
+      'Requiere atención',
+      'Desglose de pendientes'
     ])
     for (const id of ['summary-title', 'attention-title']) {
       expect(wrapper.find(`section[aria-labelledby="${id}"]`).exists()).toBe(true)
       expect(wrapper.find(`#${id}`).exists()).toBe(true)
     }
     expect(wrapper.find('section[aria-labelledby="summary-title"] .kpi').exists()).toBe(true)
+  })
+
+  it('el desglose tiene sus cuatro pestañas y empieza en Responsable', async () => {
+    loadDashboard.mockResolvedValue(RESULT)
+    const { wrapper } = await mountDashboard()
+    await flushPromises()
+
+    const breakdown = wrapper.find('section[aria-labelledby="breakdown-title"]')
+    expect(breakdown.find('h2#breakdown-title').text()).toBe('Desglose de pendientes')
+    const tabs = breakdown.findAll('[role="tab"]')
+    expect(tabs.map((tab) => tab.text())).toEqual(['Responsable', 'Sección', 'Hotel', 'Prioridad'])
+    expect(tabs[0].attributes('aria-selected')).toBe('true')
+    const active = breakdown.find('[role="tabpanel"][data-p-active="true"]')
+    expect(active.find('tbody tr td').text()).toBe('Ana Ruiz')
   })
 })

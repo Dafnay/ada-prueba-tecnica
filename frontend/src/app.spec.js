@@ -52,6 +52,8 @@ describe('createAdaApp', () => {
     expect(locale.emptyMessage).toBe('No hay opciones disponibles')
     expect(locale.aria.nextPageLabel).toBe('Página siguiente')
     expect(locale.aria.prevPageLabel).toBe('Página anterior')
+    expect(locale.aria.next).toBe('Siguiente')
+    expect(locale.aria.previous).toBe('Anterior')
     // Lo que no se traduce sigue con el valor de PrimeVue, no desaparece.
     expect(locale.aria.close).toBe('Close')
   })

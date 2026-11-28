@@ -40,7 +40,9 @@ const SPANISH_LOCALE = {
     lastPageLabel: 'Última página',
     nextPageLabel: 'Página siguiente',
     prevPageLabel: 'Página anterior',
-    rowsPerPageLabel: 'Filas por página'
+    rowsPerPageLabel: 'Filas por página',
+    next: 'Siguiente',
+    previous: 'Anterior'
   }
 }
 

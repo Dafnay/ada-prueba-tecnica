@@ -194,3 +194,54 @@ test('los enlaces de la tabla usan el color primario del tema', async ({ page })
   })
   expect(linkColor).toBe(primaryColor)
 })
+
+test('el desglose se lee como texto y cambia de pestaña', async ({ page }, testInfo) => {
+  if (testInfo.project.name === 'mobile') {
+    // 320 px: el ancho mínimo de reflow de WCAG, y la pestaña con los nombres más largos.
+    await page.setViewportSize({ width: 320, height: 780 })
+  }
+  await openDashboard(page)
+  const breakdown = page.locator('.dashboard__breakdown')
+  const responsable = breakdown.getByRole('tab', { name: 'Responsable' })
+  const hotel = breakdown.getByRole('tab', { name: 'Hotel' })
+  await expect(responsable).toHaveAttribute('aria-selected', 'true')
+
+  const panel = breakdown.getByRole('tabpanel')
+  await expect(panel.locator('tbody tr').first()).toBeVisible()
+  await expect(panel.getByRole('columnheader', { name: 'Responsable' })).toBeVisible()
+  await expectNoHorizontalScroll(page)
+  if (testInfo.project.name === 'mobile') {
+    // Al empezar, una flecha avisa de que hay más pestañas de las que caben.
+    await expect(breakdown.getByRole('button', { name: 'Siguiente' })).toBeVisible()
+  }
+
+  await hotel.click()
+  await expect(hotel).toHaveAttribute('aria-selected', 'true')
+  await expect(panel.getByRole('columnheader', { name: 'Hotel' })).toBeVisible()
+  await expect(panel.locator('tbody tr').first().locator('td').first()).toContainText(/Hotel|Resort/)
+
+  // La última pestaña también se alcanza en el móvil, donde no caben las cuatro.
+  const priority = breakdown.getByRole('tab', { name: 'Prioridad' })
+  await priority.click()
+  await expect(priority).toHaveAttribute('aria-selected', 'true')
+  // Entera dentro del bloque, no cortada por el borde.
+  await expect
+    .poll(async () => {
+      const [tab, block] = await Promise.all([priority.boundingBox(), breakdown.boundingBox()])
+      return tab.x + tab.width <= block.x + block.width
+    })
+    .toBe(true)
+  await expect(panel.getByRole('columnheader', { name: 'Prioridad' })).toBeVisible()
+
+  const barCell = panel.locator('tbody tr').first().locator('.breakdown__bar-cell')
+  const onTime = panel.getByRole('columnheader', { name: 'En plazo' })
+  if (testInfo.project.name === 'mobile') {
+    await expect(barCell).toBeHidden()
+    await expect(onTime).toBeHidden()
+  } else {
+    await expect(barCell).toBeVisible()
+    await expect(onTime).toBeVisible()
+  }
+  await expectNoSeriousA11yViolations(page)
+  await expectNoHorizontalScroll(page)
+})

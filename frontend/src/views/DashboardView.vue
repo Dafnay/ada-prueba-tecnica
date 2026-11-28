@@ -130,6 +130,41 @@
           </Column>
         </DataTable>
       </section>
+
+      <section
+        class="dashboard__breakdown"
+        aria-labelledby="breakdown-title"
+      >
+        <h2
+          id="breakdown-title"
+          class="dashboard__subtitle"
+        >
+          Desglose de pendientes
+        </h2>
+        <Tabs value="responsable">
+          <TabList>
+            <Tab
+              v-for="group in breakdown"
+              :key="group.value"
+              :value="group.value"
+            >
+              {{ group.heading }}
+            </Tab>
+          </TabList>
+          <TabPanels>
+            <TabPanel
+              v-for="group in breakdown"
+              :key="group.value"
+              :value="group.value"
+            >
+              <BreakdownTable
+                :heading="group.heading"
+                :items="group.items"
+              />
+            </TabPanel>
+          </TabPanels>
+        </Tabs>
+      </section>
     </div>
   </section>
 </template>
@@ -141,8 +176,14 @@ import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
 import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
+import Tab from 'primevue/tab'
+import TabList from 'primevue/tablist'
+import TabPanel from 'primevue/tabpanel'
+import TabPanels from 'primevue/tabpanels'
+import Tabs from 'primevue/tabs'
 import Tag from 'primevue/tag'
 import { getErrorMessage } from '../api/errors'
+import BreakdownTable from '../components/BreakdownTable.vue'
 import { loadDashboard } from '../dashboard/loadDashboard'
 import { formatDecimal, formatPercent, plural } from '../dashboard/format'
 import { PRIORITY_LABELS, PRIORITY_SEVERITY, SECTION_LABELS, label } from '../constants/labels'
@@ -164,6 +205,13 @@ async function load() {
     loading.value = false
   }
 }
+
+const breakdown = computed(() => [
+  { value: 'responsable', heading: 'Responsable', items: data.value.byResponsable },
+  { value: 'seccion', heading: 'Sección', items: data.value.bySection },
+  { value: 'hotel', heading: 'Hotel', items: data.value.byHotel },
+  { value: 'prioridad', heading: 'Prioridad', items: data.value.byPriority }
+])
 
 const cards = computed(() => {
   const kpis = data.value.kpis
@@ -237,6 +285,18 @@ onMounted(load)
   padding: 0;
   list-style: none;
 }
+.dashboard__breakdown {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--app-space-3);
+  padding: var(--app-space-4);
+  border: var(--app-border-width) solid var(--p-content-border-color);
+  border-radius: var(--app-radius);
+  background: var(--p-content-background);
+}
 .dashboard__summary,
 .dashboard__attention {
   display: grid;
@@ -291,7 +351,8 @@ onMounted(load)
     grid-template-columns: minmax(0, 1fr);
   }
   .dashboard__body > .dashboard__summary,
-  .dashboard__body > .dashboard__attention {
+  .dashboard__body > .dashboard__attention,
+  .dashboard__body > .dashboard__breakdown {
     grid-row: auto;
     grid-column: auto;
   }
@@ -307,6 +368,13 @@ onMounted(load)
      por eso :deep. */
   .dashboard__attention :deep(.dashboard__col-wide) {
     display: none;
+  }
+  /* Hasta 320 px de ancho: el desglose recorta su relleno lateral para que la tabla quepa. */
+  .dashboard__breakdown {
+    padding: var(--app-space-3);
+  }
+  .dashboard__breakdown :deep(.p-tabpanels) {
+    padding-inline: 0;
   }
   /* Sin primera y última página, el paginador cabe en una línea a 360 px. */
   .dashboard__attention :deep(.p-paginator-first),

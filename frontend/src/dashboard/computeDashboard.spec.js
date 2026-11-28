@@ -203,3 +203,47 @@ describe('computeDashboard: requiere atención', () => {
     expect(computeDashboard([notOverdue, closedOne], TODAY).attention).toEqual([])
   })
 })
+
+describe('computeDashboard: desglose', () => {
+  it('agrupa las pendientes y ordena por vencidas, después por pendientes y después por nombre', () => {
+    // Llegan desordenadas a propósito, para que el orden lo ponga el cálculo y no la entrada.
+    const issues = [
+      issue({ responsable: 'Abel', overdue: true }),
+      issue({ responsable: 'Carla', overdue: true }),
+      issue({ responsable: 'Carla' }),
+      issue({ responsable: 'Carla' }),
+      issue({ responsable: 'Ana', overdue: true, seccion: 'SEGURIDAD', hotelNombre: 'Hotel Uno' }),
+      issue({ responsable: 'Ana', seccion: 'SEGURIDAD', hotelNombre: 'Hotel Uno' }),
+      issue({ responsable: 'Ana', seccion: 'COCINA', hotelId: 2, hotelNombre: 'Hotel Dos' }),
+      issue({ responsable: 'Bea', overdue: true }),
+      issue({ responsable: 'Bea', overdue: true }),
+      { ...closed('2026-11-01T10:00:00', '2026-11-02T10:00:00'), responsable: 'Dani' }
+    ]
+
+    const result = computeDashboard(issues, TODAY)
+
+    expect(result.byResponsable.map(({ label, total, overdue }) => [label, total, overdue])).toEqual([
+      ['Bea', 2, 2],
+      ['Ana', 3, 1],
+      ['Carla', 3, 1],
+      ['Abel', 1, 1]
+    ])
+    expect(result.bySection[0]).toEqual({ key: 'COCINA', label: 'Cocina', total: 7, overdue: 4 })
+    expect(result.bySection[1]).toMatchObject({ key: 'SEGURIDAD', label: 'Seguridad', total: 2 })
+    expect(result.byHotel.map((item) => item.label)).toEqual(['Hotel Uno', 'Hotel Dos'])
+  })
+
+  it('por prioridad trae las cuatro en su orden aunque alguna esté a 0', () => {
+    const { byPriority } = computeDashboard(
+      [issue({ prioridad: 'HIGH', overdue: true }), issue({ prioridad: 'CRITICAL' })],
+      TODAY
+    )
+
+    expect(byPriority).toEqual([
+      { key: 'CRITICAL', label: 'Crítica', total: 1, overdue: 0 },
+      { key: 'HIGH', label: 'Alta', total: 1, overdue: 1 },
+      { key: 'MEDIUM', label: 'Media', total: 0, overdue: 0 },
+      { key: 'LOW', label: 'Baja', total: 0, overdue: 0 }
+    ])
+  })
+})
