@@ -79,7 +79,7 @@ test('un nombre muy largo se recorta y no desborda la cabecera', async ({ page }
     localStorage.setItem('ada_display_name', name)
     localStorage.setItem('ada_expires_at', String(Date.now() + 60000))
   }, longName)
-  // El token es falso: el cuadro de mando recibe una página vacía en vez de un 401 de la API.
+  // El token es falso: el cuadro de mando recibe datos vacíos en vez de un 401 de la API.
   // Por pathname exacto: un glob como **/api/issues** también atraparía el módulo de Vite
   // /src/api/issues.js.
   await page.route((url) => url.pathname === '/api/issues', (route) =>
@@ -87,6 +87,7 @@ test('un nombre muy largo se recorta y no desborda la cabecera', async ({ page }
       json: { content: [], page: 0, size: 500, totalElements: 0, totalPages: 0, first: true, last: true }
     })
   )
+  await page.route((url) => url.pathname === '/api/hotels', (route) => route.fulfill({ json: [] }))
 
   await page.goto('/')
 

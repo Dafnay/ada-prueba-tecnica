@@ -4,9 +4,12 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import PrimeVue from 'primevue/config'
 import DashboardView from './DashboardView.vue'
+import Select from 'primevue/select'
+import { fetchHotels } from '../api/hotels'
 import { loadDashboard } from '../dashboard/loadDashboard'
 
 vi.mock('../dashboard/loadDashboard', () => ({ loadDashboard: vi.fn() }))
+vi.mock('../api/hotels', () => ({ fetchHotels: vi.fn() }))
 
 const RESULT = {
   kpis: {
@@ -42,7 +45,7 @@ function attentionItem(id, overrides = {}) {
 
 const NETWORK_ERROR = { code: 'ERR_NETWORK' }
 
-async function mountDashboard() {
+async function mountDashboard(path = '/') {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -50,12 +53,28 @@ async function mountDashboard() {
       { path: '/issues/:id', name: 'issue-detail', component: { template: '<div />' } }
     ]
   })
-  await router.push('/')
+  await router.push(path)
   await router.isReady()
   const wrapper = mount(DashboardView, {
     global: { plugins: [router, [PrimeVue, { theme: 'none' }]] }
   })
   return { wrapper, router }
+}
+
+function deferred() {
+  let resolve
+  const promise = new Promise((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
+}
+
+function withPending(pending) {
+  return { ...RESULT, kpis: { ...RESULT.kpis, pending } }
+}
+
+function filterSelect(wrapper, inputId) {
+  return wrapper.findAllComponents(Select).find((select) => select.props('inputId') === inputId)
 }
 
 function kpi(wrapper, labelText) {
@@ -76,6 +95,8 @@ describe('DashboardView', () => {
     localStorage.clear()
     setActivePinia(createPinia())
     loadDashboard.mockReset()
+    fetchHotels.mockReset()
+    fetchHotels.mockResolvedValue([{ id: 3, nombre: 'Hotel Uno' }])
   })
 
   it('tiene el encabezado del cuadro de mando', async () => {
@@ -266,5 +287,57 @@ describe('DashboardView', () => {
     expect(tabs[0].attributes('aria-selected')).toBe('true')
     const active = breakdown.find('[role="tabpanel"][data-p-active="true"]')
     expect(active.find('tbody tr td').text()).toBe('Ana Ruiz')
+  })
+
+  it('la URL manda en la carga', async () => {
+    loadDashboard.mockResolvedValue(RESULT)
+    const valid = await mountDashboard('/?section=SEGURIDAD')
+    await flushPromises()
+    expect(loadDashboard).toHaveBeenLastCalledWith({ section: 'SEGURIDAD' })
+    valid.wrapper.unmount()
+
+    loadDashboard.mockClear()
+    const { wrapper, router } = await mountDashboard('/?section=FOO')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({})
+    expect(loadDashboard.mock.calls).toEqual([[{}]])
+
+    filterSelect(wrapper, 'filter-priority').vm.$emit('update:modelValue', 'CRITICAL')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ priority: 'CRITICAL' })
+    expect(loadDashboard).toHaveBeenLastCalledWith({ priority: 'CRITICAL' })
+
+    await wrapper.findAll('button').find((button) => button.text() === 'Quitar filtros').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({})
+    expect(loadDashboard).toHaveBeenLastCalledWith({})
+  })
+
+  it('solo se pinta la última carga', async () => {
+    const slow = deferred()
+    const fast = deferred()
+    loadDashboard.mockReturnValueOnce(slow.promise).mockReturnValueOnce(fast.promise)
+    const { wrapper, router } = await mountDashboard('/?priority=LOW')
+    await router.push('/?priority=HIGH')
+    await flushPromises()
+
+    fast.resolve(withPending(2))
+    await flushPromises()
+    slow.resolve(withPending(1))
+    await flushPromises()
+
+    expect(kpi(wrapper, 'Pendientes').value).toBe('2')
+  })
+
+  it('si fallan los hoteles, el cuadro sigue', async () => {
+    fetchHotels.mockRejectedValue(NETWORK_ERROR)
+    loadDashboard.mockResolvedValue(RESULT)
+    const { wrapper } = await mountDashboard()
+    await flushPromises()
+
+    const hotel = wrapper.find('#filter-hotel')
+    expect(hotel.attributes('aria-disabled')).toBe('true')
+    expect(hotel.text()).toBe('No se pudieron cargar los hoteles')
+    expect(kpi(wrapper, 'Pendientes').value).toBe('145')
   })
 })

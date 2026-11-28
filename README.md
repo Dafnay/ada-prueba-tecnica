@@ -78,6 +78,30 @@ Si dejas un campo vacío, el formulario te dice cuál falta sin llamar a la API.
 
 Las pantallas de la app exigen sesión: si abres cualquiera sin haber entrado, te lleva al login y, al entrar, vuelve a la que querías abrir. La cabecera muestra tu nombre y el botón **Cerrar sesión**, arriba a la derecha. En móvil todo cabe en una línea: el nombre se cambia por un círculo con tus iniciales (los lectores de pantalla siguen leyendo el nombre completo) y el botón se queda en su icono.
 
+## Cuadro de mando
+
+### Cómo consultarlo
+
+Es la pantalla de inicio: entra en http://localhost:5173 con cualquier [usuario demo](#usuarios-demo). El cuadro de mando es el mismo para todos los usuarios.
+
+Arriba están los filtros: hotel, sección, prioridad y fechas de apertura ("Abiertas desde" y "Abiertas hasta"). Los aplica la API y, al cambiar uno, se recalcula todo. Viven en la URL (`/?hotelId=3&section=SEGURIDAD&priority=CRITICAL&from=2026-01-01&to=2026-06-30`), así que se mantienen al recargar y se pueden compartir con un enlace. En el móvil se pliegan tras el botón **Filtros**, que indica cuántos hay activos.
+
+### Qué muestra y por qué
+
+- **Cifras clave.** Pendientes (abiertas y en curso), vencidas, críticas y altas pendientes, las que vencen en los próximos 7 días, el porcentaje de cerradas en plazo y los días medios hasta el cierre. Responden a "¿cuánto trabajo hay?", "¿cuánto llega tarde?" y "¿se cierra a tiempo?". Una NC vencida es la que la API marca con `overdue`.
+- **Requiere atención.** Las NC vencidas, de la prioridad más alta a la más baja y, dentro de cada una, de más a menos días de retraso, para empezar por lo más urgente. En el móvil la tabla muestra el título, la prioridad y el retraso.
+- **Desglose de pendientes.** Cuatro pestañas (responsable, sección, hotel y prioridad) con las vencidas, las que van en plazo y el total de cada una. La pestaña "Responsable" es la vista del equipo: quién acumula trabajo y retraso. Cada fila lleva una barra para comparar de un vistazo, dibujada con CSS: las cifras siguen siendo texto, que se puede leer, copiar y oír con un lector de pantalla.
+
+### Una pregunta de ejemplo
+
+**¿Qué hotel acumula más NC críticas vencidas, y cuáles son?**
+
+1. En los filtros, elige la prioridad **Crítica**.
+2. En "Desglose de pendientes", abre la pestaña **Hotel**: el primero de la lista es el que tiene más críticas vencidas.
+3. Elige ese hotel en el filtro **Hotel**: "Requiere atención" lista sus críticas vencidas.
+
+Para saltarte el paso 1: http://localhost:5173/?priority=CRITICAL
+
 ## Tests y calidad
 
 Todos los comandos se lanzan desde la raíz del repo.

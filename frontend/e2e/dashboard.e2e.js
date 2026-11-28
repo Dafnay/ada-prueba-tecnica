@@ -245,3 +245,66 @@ test('el desglose se lee como texto y cambia de pestaña', async ({ page }, test
   await expectNoSeriousA11yViolations(page)
   await expectNoHorizontalScroll(page)
 })
+
+// Los pasos del apartado "Cuadro de mando" del README, con los controles y no con la URL hecha.
+test('la pregunta de ejemplo del README', async ({ page }, testInfo) => {
+  const mobile = testInfo.project.name === 'mobile'
+  await openDashboard(page)
+  if (mobile) {
+    const toggle = page.getByRole('button', { name: 'Filtros', exact: true })
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.getByRole('combobox', { name: 'Prioridad' })).toBeHidden()
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  }
+
+  // 1. Prioridad "Crítica": la aplica la API y lo recalcula todo.
+  await page.getByRole('combobox', { name: 'Prioridad' }).click()
+  await page.getByRole('option', { name: 'Crítica' }).click()
+  await expect.poll(() => new URL(page.url()).searchParams.get('priority')).toBe('CRITICAL')
+  const token = await page.evaluate(() => localStorage.getItem('ada_token'))
+  const response = await page.request.get('/api/issues?priority=CRITICAL&size=500', {
+    headers: { Authorization: `Bearer ${token}` }
+  })
+  const pending = (await response.json()).content.filter((issue) => issue.estado !== 'CLOSED')
+  await expect(kpiCard(page, 'Pendientes').locator('.kpi__value')).toHaveText(String(pending.length))
+  const rows = page.locator('.dashboard__attention tbody tr')
+  await expect(rows.first()).toBeVisible()
+  for (const priority of await rows.locator('.p-tag').allInnerTexts()) {
+    expect(priority).toBe('Crítica')
+  }
+
+  // 2. El primer hotel de la pestaña "Hotel" es el que acumula más críticas vencidas.
+  const breakdown = page.locator('.dashboard__breakdown')
+  await breakdown.getByRole('tab', { name: 'Hotel' }).click()
+  const topHotel = await breakdown
+    .getByRole('tabpanel')
+    .locator('tbody tr')
+    .first()
+    .locator('td')
+    .first()
+    .innerText()
+
+  // 3. Con ese hotel en el filtro, "Requiere atención" lista sus críticas vencidas.
+  await page.getByRole('combobox', { name: 'Hotel' }).click()
+  await page.getByRole('option', { name: topHotel, exact: true }).click()
+  await expect.poll(() => new URL(page.url()).searchParams.get('hotelId')).toMatch(/^\d+$/)
+  await expect(rows.first()).toBeVisible()
+  if (!mobile) {
+    for (const hotel of await rows.locator('td:nth-child(4)').allInnerTexts()) {
+      expect(hotel).toBe(topHotel)
+    }
+  }
+  await expectNoSeriousA11yViolations(page)
+  await expectNoHorizontalScroll(page)
+
+  // Los filtros viven en la URL: una recarga los conserva.
+  await page.reload()
+  await expect(kpiCard(page, 'Pendientes')).toBeVisible()
+  if (mobile) {
+    // Con el panel plegado, el botón dice cuántos filtros hay puestos.
+    await page.getByRole('button', { name: 'Filtros (2)' }).click()
+  }
+  await expect(page.getByRole('combobox', { name: 'Prioridad' })).toHaveText('Crítica')
+  await expect(page.getByRole('combobox', { name: 'Hotel' })).toHaveText(topHotel)
+})

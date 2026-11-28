@@ -11,6 +11,114 @@
       Cuadro de mando
     </h1>
 
+    <Button
+      class="dashboard__filters-toggle"
+      :label="toggleLabel"
+      icon="pi pi-filter"
+      severity="secondary"
+      :aria-expanded="filtersOpen ? 'true' : 'false'"
+      aria-controls="dashboard-filters"
+      @click="filtersOpen = !filtersOpen"
+    />
+    <form
+      id="dashboard-filters"
+      class="dashboard__filters"
+      :class="{ 'is-open': filtersOpen }"
+      aria-label="Filtros"
+      @submit.prevent
+    >
+      <div class="dashboard__field">
+        <label
+          id="filter-hotel-label"
+          for="filter-hotel"
+        >
+          Hotel
+        </label>
+        <Select
+          v-model="hotelId"
+          input-id="filter-hotel"
+          aria-labelledby="filter-hotel-label"
+          :options="hotelOptions"
+          option-label="label"
+          option-value="value"
+          :placeholder="hotelsFailed ? 'No se pudieron cargar los hoteles' : 'Todos'"
+          :disabled="hotelsFailed"
+          show-clear
+          fluid
+        />
+      </div>
+      <div class="dashboard__field">
+        <label
+          id="filter-section-label"
+          for="filter-section"
+        >
+          Sección
+        </label>
+        <Select
+          v-model="section"
+          input-id="filter-section"
+          aria-labelledby="filter-section-label"
+          :options="SECTION_OPTIONS"
+          option-label="label"
+          option-value="value"
+          placeholder="Todas"
+          show-clear
+          fluid
+        />
+      </div>
+      <div class="dashboard__field">
+        <label
+          id="filter-priority-label"
+          for="filter-priority"
+        >
+          Prioridad
+        </label>
+        <Select
+          v-model="priority"
+          input-id="filter-priority"
+          aria-labelledby="filter-priority-label"
+          :options="PRIORITY_OPTIONS"
+          option-label="label"
+          option-value="value"
+          placeholder="Todas"
+          show-clear
+          fluid
+        />
+      </div>
+      <div class="dashboard__field">
+        <label for="filter-from">Abiertas desde</label>
+        <DatePicker
+          v-model="fromDate"
+          input-id="filter-from"
+          :max-date="toDate ?? undefined"
+          show-icon
+          icon-display="input"
+          show-button-bar
+          fluid
+        />
+      </div>
+      <div class="dashboard__field">
+        <label for="filter-to">Abiertas hasta</label>
+        <DatePicker
+          v-model="toDate"
+          input-id="filter-to"
+          :min-date="fromDate ?? undefined"
+          show-icon
+          icon-display="input"
+          show-button-bar
+          fluid
+        />
+      </div>
+      <Button
+        class="dashboard__clear"
+        label="Quitar filtros"
+        icon="pi pi-times"
+        severity="secondary"
+        :disabled="!hasFilters"
+        @click="clearFilters"
+      />
+    </form>
+
     <ProgressSpinner
       v-if="loading"
       class="dashboard__spinner"
@@ -170,12 +278,15 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
+import DatePicker from 'primevue/datepicker'
 import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
+import Select from 'primevue/select'
 import Tab from 'primevue/tab'
 import TabList from 'primevue/tablist'
 import TabPanel from 'primevue/tabpanel'
@@ -183,26 +294,103 @@ import TabPanels from 'primevue/tabpanels'
 import Tabs from 'primevue/tabs'
 import Tag from 'primevue/tag'
 import { getErrorMessage } from '../api/errors'
+import { fetchHotels } from '../api/hotels'
 import BreakdownTable from '../components/BreakdownTable.vue'
 import { loadDashboard } from '../dashboard/loadDashboard'
 import { formatDecimal, formatPercent, plural } from '../dashboard/format'
-import { PRIORITY_LABELS, PRIORITY_SEVERITY, SECTION_LABELS, label } from '../constants/labels'
+import { dateToIso, filtersFromQuery, isoToDate, queryFromFilters } from '../dashboard/filters'
+import {
+  PRIORITY_LABELS,
+  PRIORITY_ORDER,
+  PRIORITY_SEVERITY,
+  SECTION_LABELS,
+  label
+} from '../constants/labels'
 
 const NO_DATA = '—'
+
+const SECTION_OPTIONS = Object.entries(SECTION_LABELS).map(([value, text]) => ({ value, label: text }))
+const PRIORITY_OPTIONS = PRIORITY_ORDER.map((value) => ({ value, label: PRIORITY_LABELS[value] }))
+
+const route = useRoute()
+const router = useRouter()
 
 const loading = ref(true)
 const error = ref('')
 const data = ref(null)
+const filtersOpen = ref(false)
+const hotelOptions = ref([])
+const hotelsFailed = ref(false)
+
+// Los filtros viven en la URL: sobreviven a una recarga y se pueden compartir.
+const filters = computed(() => filtersFromQuery(route.query))
+const activeFilters = computed(() => Object.keys(filters.value).length)
+const hasFilters = computed(() => activeFilters.value > 0)
+// En el móvil el panel empieza plegado: el botón dice cuántos filtros hay puestos.
+const toggleLabel = computed(() => (hasFilters.value ? `Filtros (${activeFilters.value})` : 'Filtros'))
+
+function setFilter(key, value) {
+  router.replace({ query: queryFromFilters({ ...filters.value, [key]: value }) })
+}
+
+function clearFilters() {
+  router.replace({ query: {} })
+}
+
+function filterModel(key) {
+  return computed({
+    get: () => filters.value[key] ?? null,
+    set: (value) => setFilter(key, value)
+  })
+}
+
+function dateModel(key) {
+  return computed({
+    get: () => (filters.value[key] ? isoToDate(filters.value[key]) : null),
+    set: (date) => setFilter(key, date ? dateToIso(date) : null)
+  })
+}
+
+const hotelId = filterModel('hotelId')
+const section = filterModel('section')
+const priority = filterModel('priority')
+const fromDate = dateModel('from')
+const toDate = dateModel('to')
+
+// Si los filtros cambian con una carga en marcha, solo se pinta la respuesta de la última.
+let lastRequest = 0
 
 async function load() {
+  const request = ++lastRequest
   loading.value = true
   error.value = ''
   try {
-    data.value = await loadDashboard()
+    const result = await loadDashboard(filters.value)
+    if (request === lastRequest) {
+      data.value = result
+    }
   } catch (loadError) {
-    error.value = getErrorMessage(loadError)
+    if (request === lastRequest) {
+      error.value = getErrorMessage(loadError)
+    }
   } finally {
-    loading.value = false
+    if (request === lastRequest) {
+      loading.value = false
+    }
+  }
+}
+
+function sameQuery(a, b) {
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key])
+}
+
+async function loadHotels() {
+  try {
+    const hotels = await fetchHotels()
+    hotelOptions.value = hotels.map((hotel) => ({ value: hotel.id, label: hotel.nombre }))
+  } catch {
+    hotelsFailed.value = true
   }
 }
 
@@ -241,7 +429,24 @@ const cards = computed(() => {
   ]
 })
 
-onMounted(load)
+// Una URL con filtros no válidos se limpia, y la carga llega con la URL ya limpia.
+watch(
+  () => route.query,
+  (query) => {
+    if (route.name !== 'home') {
+      return
+    }
+    const clean = queryFromFilters(filtersFromQuery(query))
+    if (!sameQuery(query, clean)) {
+      router.replace({ query: clean })
+      return
+    }
+    load()
+  },
+  { immediate: true }
+)
+
+onMounted(loadHotels)
 </script>
 
 <style scoped>
@@ -249,8 +454,12 @@ onMounted(load)
   display: grid;
   gap: var(--app-space-5);
 }
+/* El título lo lee el lector de pantalla; a la vista, la página empieza por los filtros. */
 .dashboard__title {
+  position: absolute;
   margin: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .dashboard__spinner {
   justify-self: center;
@@ -346,7 +555,30 @@ onMounted(load)
   color: var(--p-text-muted-color);
   font-size: var(--app-font-size-sm);
 }
+/* Los cinco filtros y "Quitar filtros" en una fila. */
+.dashboard__filters {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  gap: var(--app-space-3);
+  align-items: end;
+}
+.dashboard__field {
+  display: grid;
+  gap: var(--app-space-1);
+  min-width: 0;
+}
+.dashboard__field label {
+  font-size: var(--app-font-size-sm);
+}
+@media (min-width: 48rem) {
+  .dashboard__filters-toggle {
+    display: none;
+  }
+}
 @media (max-width: 63.99rem) {
+  .dashboard__filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .dashboard__body {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -363,6 +595,17 @@ onMounted(load)
 @media (max-width: 47.99rem) {
   .dashboard__kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* En el móvil los filtros se pliegan tras el botón "Filtros", uno debajo de otro. */
+  .dashboard__filters-toggle,
+  .dashboard__clear {
+    justify-self: start;
+  }
+  .dashboard__filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard__filters:not(.is-open) {
+    display: none;
   }
   /* En el móvil la tabla se queda con NC, prioridad y retraso. Las celdas las pinta DataTable,
      por eso :deep. */
