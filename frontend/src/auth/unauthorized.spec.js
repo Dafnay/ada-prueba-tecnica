@@ -49,5 +49,6 @@ describe('installUnauthorizedHandler', () => {
     expect(auth.hasValidSession()).toBe(false)
     expect(router.currentRoute.value.name).toBe('login')
     expect(router.currentRoute.value.query.redirect).toBe('/')
+    expect(router.currentRoute.value.query.reason).toBe('session-expired')
   })
 })

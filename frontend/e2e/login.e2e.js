@@ -14,6 +14,8 @@ function pathnameOf(page) {
 
 test('entra con un usuario demo', async ({ page }) => {
   await page.goto('/login')
+  await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
+  await expect(page.getByText('Tu sesión ha caducado')).toHaveCount(0)
   await expectNoSeriousA11yViolations(page)
   await expectNoHorizontalScroll(page)
 
@@ -94,10 +96,36 @@ test('una sesión caducada lleva al login', async ({ page }) => {
 
   await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
   expect(pathnameOf(page)).toBe('/login')
+  await expect(page.getByText('Tu sesión ha caducado. Vuelve a entrar.')).toBeVisible()
+  await expectNoSeriousA11yViolations(page)
+  await expectNoHorizontalScroll(page)
   const leftovers = await page.evaluate(() =>
     ['ada_token', 'ada_username', 'ada_display_name', 'ada_expires_at'].filter((key) =>
       localStorage.getItem(key)
     )
   )
   expect(leftovers).toEqual([])
+})
+
+test('credenciales incorrectas', async ({ page }) => {
+  await loginAs(page, 'eneko.irigoyen', 'mala')
+
+  await expect(page.getByRole('alert')).toContainText('Usuario o contraseña incorrectos')
+  expect(pathnameOf(page)).toBe('/login')
+  await expectNoSeriousA11yViolations(page)
+  await expectNoHorizontalScroll(page)
+})
+
+test('campos vacíos', async ({ page }) => {
+  await page.goto('/login')
+  const loginRequests = []
+  page.on('request', (request) => {
+    if (request.url().includes('/api/auth/login')) loginRequests.push(request.url())
+  })
+
+  await page.getByRole('button', { name: 'Entrar' }).click()
+
+  await expect(page.getByText('Introduce tu usuario')).toBeVisible()
+  await expect(page.getByText('Introduce tu contraseña')).toBeVisible()
+  expect(loginRequests).toEqual([])
 })

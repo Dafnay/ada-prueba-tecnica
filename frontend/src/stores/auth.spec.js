@@ -88,6 +88,35 @@ describe('useAuthStore', () => {
     expect(localStorage.getItem('ada_username')).toBeNull()
   })
 
+  it('expiredOnLoad marca que al crearse borró una sesión con token', () => {
+    localStorage.setItem('ada_token', 't-9')
+    localStorage.setItem('ada_expires_at', String(Date.now() - 1000))
+
+    const auth = useAuthStore()
+
+    expect(auth.expiredOnLoad).toBe(true)
+    expect(auth.consumeExpiredOnLoad()).toBe(true)
+    expect(auth.consumeExpiredOnLoad()).toBe(false)
+  })
+
+  it('entrar apaga la marca de la sesión borrada al cargar', () => {
+    localStorage.setItem('ada_token', 't-9')
+    localStorage.setItem('ada_expires_at', String(Date.now() - 1000))
+    const auth = useAuthStore()
+
+    auth.setSession({ token: 't', username: 'u', displayName: 'U', expiresInMs: 60000 })
+
+    expect(auth.expiredOnLoad).toBe(false)
+    expect(auth.consumeExpiredOnLoad()).toBe(false)
+  })
+
+  it('expiredOnLoad es false si no había sesión', () => {
+    const auth = useAuthStore()
+
+    expect(auth.expiredOnLoad).toBe(false)
+    expect(auth.consumeExpiredOnLoad()).toBe(false)
+  })
+
   it('login guarda la sesión que devuelve la API', async () => {
     authApi.login.mockResolvedValue({
       token: 't',

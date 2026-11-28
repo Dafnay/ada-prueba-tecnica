@@ -2,7 +2,7 @@ import { createRouter } from 'vue-router'
 import AppLayout from '../layouts/AppLayout.vue'
 import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue'
-import { useAuthStore } from '../stores/auth'
+import { SESSION_EXPIRED_REASON, useAuthStore } from '../stores/auth'
 
 export function createAppRouter(history) {
   const router = createRouter({
@@ -23,7 +23,17 @@ export function createAppRouter(history) {
     const auth = useAuthStore()
     const loggedIn = auth.hasValidSession()
     if (to.meta.requiresAuth && !loggedIn) {
-      return { name: 'login', query: { redirect: to.fullPath } }
+      // Había sesión y ha caducado: se borra y el login lo avisa.
+      const expiredInMemory = auth.token !== ''
+      if (expiredInMemory) {
+        auth.clearSession()
+      }
+      const expired = auth.consumeExpiredOnLoad() || expiredInMemory
+      const query = { redirect: to.fullPath }
+      if (expired) {
+        query.reason = SESSION_EXPIRED_REASON
+      }
+      return { name: 'login', query }
     }
     if (to.name === 'login' && loggedIn) {
       return { name: 'home' }

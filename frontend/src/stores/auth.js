@@ -2,6 +2,9 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import * as authApi from '../api/auth'
 
+// Motivo que viaja en ?reason= cuando se llega al login con la sesión caducada o rechazada.
+export const SESSION_EXPIRED_REASON = 'session-expired'
+
 const KEYS = {
   token: 'ada_token',
   username: 'ada_username',
@@ -15,7 +18,12 @@ export const useAuthStore = defineStore('auth', () => {
   const displayName = ref(localStorage.getItem(KEYS.displayName) || '')
   const expiresAt = ref(Number(localStorage.getItem(KEYS.expiresAt)) || 0)
 
+  // Si al cargar borra una sesión que tenía token, el login avisará de que caducó. Al entrar de
+  // nuevo deja de valer: si no, un cierre de sesión posterior acabaría avisando de la caducidad.
+  const expiredOnLoad = ref(false)
+
   function setSession(session, now = Date.now()) {
+    expiredOnLoad.value = false
     token.value = session.token
     username.value = session.username
     displayName.value = session.displayName
@@ -37,7 +45,14 @@ export const useAuthStore = defineStore('auth', () => {
   // Una sesión caducada no se reutiliza: se borra al cargar. Sin caducidad guardada,
   // expiresAt vale 0 y también cuenta como caducada.
   if (expiresAt.value <= Date.now()) {
+    expiredOnLoad.value = token.value !== ''
     clearSession()
+  }
+
+  function consumeExpiredOnLoad() {
+    const expired = expiredOnLoad.value
+    expiredOnLoad.value = false
+    return expired
   }
 
   async function login(user, password) {
@@ -54,6 +69,8 @@ export const useAuthStore = defineStore('auth', () => {
     username,
     displayName,
     expiresAt,
+    expiredOnLoad,
+    consumeExpiredOnLoad,
     setSession,
     clearSession,
     login,
