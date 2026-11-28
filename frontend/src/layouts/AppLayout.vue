@@ -7,6 +7,13 @@
         </template>
         <template #end>
           <div class="layout__user">
+            <Avatar
+              v-if="initials"
+              class="layout__avatar"
+              :label="initials"
+              shape="circle"
+              aria-hidden="true"
+            />
             <span class="layout__name">{{ auth.displayName }}</span>
             <Button
               label="Cerrar sesión"
@@ -26,13 +33,17 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import Avatar from 'primevue/avatar'
 import Button from 'primevue/button'
 import Toolbar from 'primevue/toolbar'
 import { useAuthStore } from '../stores/auth'
+import { getInitials } from './initials'
 
 const auth = useAuthStore()
 const router = useRouter()
+const initials = computed(() => getInitials(auth.displayName))
 
 async function logout() {
   auth.clearSession()
@@ -41,9 +52,12 @@ async function logout() {
 </script>
 
 <style scoped>
+/* Una sola línea: el Toolbar de PrimeVue pasa a dos líneas lo que no cabe; aquí el nombre se
+   recorta (escritorio) o se cambia por las iniciales (móvil). */
 .layout__toolbar {
   border-radius: 0;
   border-width: 0;
+  flex-wrap: nowrap;
   gap: var(--app-space-3);
 }
 /* El contenedor derecho del Toolbar no encoge por defecto: sin esto, un nombre largo
@@ -67,6 +81,14 @@ async function logout() {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Si falta sitio se recorta el nombre, no el botón: sin esto, en un escritorio estrecho y con
+   un nombre largo, "Cerrar sesión" se partía en dos líneas. */
+.layout__user :deep(.p-button) {
+  flex-shrink: 0;
+}
+.layout__avatar {
+  display: none;
+}
 .layout__main {
   padding: var(--app-space-5);
 }
@@ -76,6 +98,20 @@ async function logout() {
   }
   .layout__user :deep(.p-button-label) {
     display: none;
+  }
+  .layout__avatar {
+    display: inline-flex;
+  }
+  /* El nombre queda oculto solo a la vista: los lectores de pantalla lo siguen leyendo. Se
+     saca del flujo para que no deje hueco, y su caja (que el recorte no encoge) no pasa del
+     ancho de .layout__user, para que no desborde la página. */
+  .layout__user {
+    position: relative;
+  }
+  .layout__name {
+    position: absolute;
+    max-width: 100%;
+    clip-path: inset(50%);
   }
 }
 </style>

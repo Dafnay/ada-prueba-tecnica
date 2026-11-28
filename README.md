@@ -76,7 +76,7 @@ La sesión se guarda en el navegador, así que sigue abierta aunque recargues la
 
 Si dejas un campo vacío, el formulario te dice cuál falta sin llamar a la API. Con un usuario o una contraseña incorrectos verás "Usuario o contraseña incorrectos" (la contraseña distingue mayúsculas). Si la API no está levantada, el mensaje te dice que no se puede conectar con el servidor.
 
-Las pantallas de la app exigen sesión: si abres cualquiera sin haber entrado, te lleva al login y, al entrar, vuelve a la que querías abrir. La cabecera muestra tu nombre y el botón **Cerrar sesión**: en escritorio, arriba a la derecha; en móvil, en una segunda línea bajo el título y con el botón reducido a su icono.
+Las pantallas de la app exigen sesión: si abres cualquiera sin haber entrado, te lleva al login y, al entrar, vuelve a la que querías abrir. La cabecera muestra tu nombre y el botón **Cerrar sesión**, arriba a la derecha. En móvil todo cabe en una línea: el nombre se cambia por un círculo con tus iniciales (los lectores de pantalla siguen leyendo el nombre completo) y el botón se queda en su icono.
 
 ## Tests y calidad
 
