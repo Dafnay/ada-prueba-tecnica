@@ -56,9 +56,9 @@ python3 backend/scripts/generate_seed.py
 
 El seed (8 hoteles, 60 auditorías, 400 NC) cubre los últimos 12 meses hasta el día de arranque.
 
-### Frontend (esqueleto)
+### Frontend
 
-Node 22.13+ (Node 20 está sin soporte desde abril de 2026, y Vitest 5 y ESLint 10 lo requieren). La app arranca también con Node 20; los tests no. Es un punto de partida: login vacío con un TODO.
+Node 22.13+ (Node 20 está sin soporte desde abril de 2026, y Vitest 5 y ESLint 10 lo requieren). La app arranca también con Node 20; los tests no.
 
 ```bash
 cd frontend
@@ -67,6 +67,12 @@ npm run dev
 ```
 
 http://localhost:5173 — Vite proxifica `/api` hacia `:8080`. CORS también admite el origen `http://localhost:5173` si el cliente llama a `http://localhost:8080` (ver `frontend/.env.example`).
+
+### Cómo entrar
+
+Con la API y el front levantados, abre http://localhost:5173/login y entra con cualquiera de los [usuarios demo](#usuarios-demo) (contraseña `password`). Al entrar llegas a la página de inicio, que te saluda por tu nombre; el cuadro de mando llegará en la siguiente fase.
+
+La sesión se guarda en el navegador, así que sigue abierta aunque recargues la página.
 
 ## Tests y calidad
 

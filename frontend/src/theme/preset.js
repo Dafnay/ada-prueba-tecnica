@@ -15,6 +15,18 @@ export const AppPreset = definePreset(Aura, {
       800: '{sky.800}',
       900: '{sky.900}',
       950: '{sky.950}'
+    },
+    colorScheme: {
+      light: {
+        // Aura usa el tono 500 con texto blanco: con sky da 2,77:1 y WCAG AA pide 4,5:1.
+        // El 700 da 5,93:1.
+        primary: {
+          color: '{primary.700}',
+          contrastColor: '{surface.0}',
+          hoverColor: '{primary.800}',
+          activeColor: '{primary.900}'
+        }
+      }
     }
   }
 })
