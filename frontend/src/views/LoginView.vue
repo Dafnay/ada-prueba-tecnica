@@ -1,15 +1,22 @@
 <template>
   <main class="login">
     <Card class="login__card">
-      <template #title>ADA / Preverisk</template>
-      <template #subtitle>Gestión de no conformidades (prueba técnica)</template>
+      <template #title>
+        ADA / Preverisk
+      </template>
+      <template #subtitle>
+        Gestión de no conformidades (prueba técnica)
+      </template>
       <template #content>
         <p class="hint">
           Esqueleto de partida. El login real, el dashboard y el resto de pantallas son parte del ejercicio.
         </p>
         <!-- TODO: formulario de login (usuario/contraseña) contra POST /api/auth/login -->
         <div class="todo">
-          <i class="pi pi-lock" aria-hidden="true" />
+          <i
+            class="pi pi-lock"
+            aria-hidden="true"
+          />
           <span>TODO: implementar el formulario de login</span>
         </div>
       </template>

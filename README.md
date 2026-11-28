@@ -92,9 +92,15 @@ npm --prefix frontend test
 
 Cada test unitario vive junto al fichero que prueba, con el mismo nombre y el sufijo `.spec.js` (`src/stores/auth.js` → `src/stores/auth.spec.js`). Así, aunque el proyecto crezca, el test de un fichero se encuentra siempre a su lado y se mueve o se borra con él. Vitest recoge todo lo que case con `src/**/*.spec.js`.
 
+Lint (ESLint 10 con las reglas recomendadas de Vue y de accesibilidad; no admite ni errores ni avisos):
+
+```bash
+npm --prefix frontend run lint
+```
+
 ### Integración continua
 
-`.github/workflows/ci.yml` pasa los tests del backend (JDK 22) y del frontend (Node 22) en cada push y pull request.
+`.github/workflows/ci.yml` pasa los tests del backend (JDK 22) y los tests y el lint del frontend (Node 22) en cada push y pull request.
 
 ## Usuarios demo
 
