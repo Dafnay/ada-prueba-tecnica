@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint . --max-warnings 0"
+    "lint": "eslint . --max-warnings 0",
+    "lint:styles": "stylelint \"src/**/*.{css,vue}\""
   },
   "dependencies": {
     "@primeuix/themes": "^1.2.0",
@@ -29,6 +30,9 @@
     "eslint-plugin-vuejs-accessibility": "2.6.3",
     "globals": "17.14.0",
     "happy-dom": "21.0.4",
+    "postcss-html": "2.0.1",
+    "stylelint": "17.16.0",
+    "stylelint-declaration-strict-value": "1.13.0",
     "vite": "^6.3.5",
     "vitest": "5.1.2",
     "vue-eslint-parser": "10.4.2"

@@ -98,9 +98,17 @@ Lint (ESLint 10 con las reglas recomendadas de Vue y de accesibilidad; no admite
 npm --prefix frontend run lint
 ```
 
+Design system (stylelint): ningún color, espaciado, radio, borde, ancho, tipografía ni punto de corte suelto en `src` (`.css` y `.vue`):
+
+```bash
+npm --prefix frontend run lint:styles
+```
+
+Los colores salen del preset de PrimeVue (`src/theme/preset.js`, Aura con primario `sky`) como variables `--p-*`. El resto de valores son tokens propios `--app-*` en `src/styles/tokens.css`, que documenta también los dos únicos puntos de corte admitidos: `48rem` y `64rem`.
+
 ### Integración continua
 
-`.github/workflows/ci.yml` pasa los tests del backend (JDK 22) y los tests y el lint del frontend (Node 22) en cada push y pull request.
+`.github/workflows/ci.yml` pasa los tests del backend (JDK 22) y los tests, el lint y el lint de estilos del frontend (Node 22) en cada push y pull request.
 
 ## Usuarios demo
 

@@ -33,24 +33,25 @@ import Card from 'primevue/card'
   min-height: 100vh;
   display: grid;
   place-items: center;
-  padding: 1.5rem;
+  padding: var(--app-space-5);
 }
 .login__card {
-  width: min(420px, 100%);
+  width: var(--app-width-narrow);
+  max-width: 100%;
 }
 .hint {
-  color: #64748b;
-  font-size: 0.95rem;
+  color: var(--p-text-muted-color);
+  font-size: var(--app-font-size-sm);
   margin-top: 0;
 }
 .todo {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--app-space-3);
   align-items: center;
-  padding: 0.9rem 1rem;
-  border: 1px dashed #94a3b8;
-  border-radius: 8px;
-  background: #f8fafc;
-  color: #334155;
+  padding: var(--app-space-3) var(--app-space-4);
+  border: var(--app-border-width) dashed var(--p-surface-400);
+  border-radius: var(--app-radius);
+  background: var(--p-surface-50);
+  color: var(--p-surface-700);
 }
 </style>
