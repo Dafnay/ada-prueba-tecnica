@@ -58,7 +58,7 @@ El seed (8 hoteles, 60 auditorías, 400 NC) cubre los últimos 12 meses hasta el
 
 ### Frontend (esqueleto)
 
-Node 20+. Es un punto de partida: login vacío con un TODO.
+Node 22.13+ (Node 20 está sin soporte desde abril de 2026, y Vitest 5 y ESLint 10 lo requieren). La app arranca también con Node 20; los tests no. Es un punto de partida: login vacío con un TODO.
 
 ```bash
 cd frontend
@@ -67,6 +67,79 @@ npm run dev
 ```
 
 http://localhost:5173 — Vite proxifica `/api` hacia `:8080`. CORS también admite el origen `http://localhost:5173` si el cliente llama a `http://localhost:8080` (ver `frontend/.env.example`).
+
+## Tests y calidad
+
+Todos los comandos se lanzan desde la raíz del repo.
+
+### Backend
+
+Necesita JDK 22. Sin JDK 22 en local, en Docker:
+
+```bash
+docker run --rm -v "$PWD/backend":/app -v ada-m2:/root/.m2 -w /app eclipse-temurin:22-jdk ./mvnw verify
+```
+
+### Frontend
+
+Tests unitarios (Vitest + Vue Test Utils, entorno happy-dom):
+
+```bash
+npm --prefix frontend test
+```
+
+`npm --prefix frontend run test:watch` los relanza al guardar.
+
+Cada test unitario vive junto al fichero que prueba, con el mismo nombre y el sufijo `.spec.js` (`src/stores/auth.js` → `src/stores/auth.spec.js`). Así, aunque el proyecto crezca, el test de un fichero se encuentra siempre a su lado y se mueve o se borra con él. Vitest recoge todo lo que case con `src/**/*.spec.js`.
+
+Lint (ESLint 10 con las reglas recomendadas de Vue y de accesibilidad; no admite ni errores ni avisos):
+
+```bash
+npm --prefix frontend run lint
+```
+
+Design system (stylelint): ningún color, espaciado, radio, borde, ancho, tipografía ni punto de corte suelto en `src` (`.css` y `.vue`):
+
+```bash
+npm --prefix frontend run lint:styles
+```
+
+Los colores salen del preset de PrimeVue (`src/theme/preset.js`, Aura con primario `sky`) como variables `--p-*`. El resto de valores son tokens propios `--app-*` en `src/styles/tokens.css`, que documenta también los dos únicos puntos de corte admitidos: `48rem` y `64rem`.
+
+### Cobertura
+
+Se mide sin umbral: sirve para ver qué queda sin probar, no para bloquear.
+
+- Backend: el mismo comando de tests (`./mvnw verify`) deja el informe de JaCoCo en `backend/target/site/jacoco/index.html`.
+- Frontend: `npm --prefix frontend run test:coverage` muestra el resumen en la terminal y deja el informe en `frontend/coverage/index.html`.
+
+### Pruebas end-to-end (Playwright)
+
+Recorren la app en Chromium contra la API real, en dos tamaños: escritorio y móvil (360 px de ancho). En cada página comprueban la accesibilidad con axe (WCAG 2.1 AA, sin fallos graves ni críticos) y que no haya scroll horizontal.
+
+1. Levanta la API (solo el servicio `api`, sin MySQL):
+
+   ```bash
+   docker compose --profile api up --build -d api
+   ```
+
+2. La primera vez, descarga Chromium. Se guarda dentro de `frontend/node_modules`, no en la caché global de Playwright:
+
+   ```bash
+   npm --prefix frontend run e2e:install
+   ```
+
+3. Lanza las pruebas (arrancan Vite solas):
+
+   ```bash
+   npm --prefix frontend run test:e2e
+   ```
+
+Usa siempre los scripts de npm y no `npx playwright test`: los scripts fijan `PLAYWRIGHT_BROWSERS_PATH=0`, que es lo que hace que Playwright busque Chromium en `node_modules`. Esa sintaxis es de shell POSIX; en Windows, lánzalos desde WSL o Git Bash. Si la API no responde, las pruebas paran con un mensaje que dice cómo levantarla.
+
+### Integración continua
+
+`.github/workflows/ci.yml` pasa los tests del backend (JDK 22) y los tests, el lint y el lint de estilos del frontend (Node 22) en cada push y pull request.
 
 ## Usuarios demo
 

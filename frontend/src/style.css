@@ -3,7 +3,7 @@ body,
 #app {
   margin: 0;
   min-height: 100%;
-  font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  background: #f4f6f8;
-  color: #1e293b;
+  font-family: var(--app-font-family);
+  background: var(--p-surface-100);
+  color: var(--p-text-color);
 }
