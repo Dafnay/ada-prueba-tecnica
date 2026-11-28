@@ -33,3 +33,49 @@ test('la sesión sobrevive a una recarga', async ({ page }) => {
 
   await expect(page.getByText('Hola, Eneko Irigoyen')).toBeVisible()
 })
+
+test('una ruta privada sin sesión lleva al login', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
+  const url = new URL(page.url())
+  expect(url.pathname).toBe('/login')
+  expect(url.searchParams.get('redirect')).toBe('/')
+})
+
+test('cierra sesión', async ({ page }) => {
+  await loginAs(page, 'aranzazu.pellicer')
+  await expect(page.getByRole('heading', { name: 'Hola, Aránzazu Pellicer' })).toBeVisible()
+  await expect(page.locator('header').getByText('Aránzazu Pellicer')).toBeVisible()
+  await expectNoSeriousA11yViolations(page)
+  await expectNoHorizontalScroll(page)
+
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+
+  await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
+  expect(pathnameOf(page)).toBe('/login')
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
+  expect(pathnameOf(page)).toBe('/login')
+})
+
+test('un nombre muy largo se recorta y no desborda la cabecera', async ({ page }, testInfo) => {
+  const longName = 'María de los Ángeles Fernández-Villaverde Zubizarreta de la Concepción'
+  await page.addInitScript((name) => {
+    localStorage.setItem('ada_token', 'token-de-prueba')
+    localStorage.setItem('ada_username', 'larga')
+    localStorage.setItem('ada_display_name', name)
+    localStorage.setItem('ada_expires_at', String(Date.now() + 60000))
+  }, longName)
+
+  await page.goto('/')
+
+  const name = page.locator('header').getByText(longName)
+  await expect(name).toBeVisible()
+  await expectNoHorizontalScroll(page)
+  if (testInfo.project.name === 'mobile') {
+    const truncated = await name.evaluate((el) => el.scrollWidth > el.clientWidth)
+    expect(truncated).toBe(true)
+    await expect(name).toHaveCSS('text-overflow', 'ellipsis')
+  }
+})

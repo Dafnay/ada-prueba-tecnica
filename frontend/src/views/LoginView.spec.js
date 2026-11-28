@@ -13,7 +13,8 @@ async function mountLogin(path = '/login') {
     history: createMemoryHistory(),
     routes: [
       { path: '/login', name: 'login', component: LoginView },
-      { path: '/', name: 'home', component: Empty }
+      { path: '/', name: 'home', component: Empty },
+      { path: '/x', name: 'x', component: Empty }
     ]
   })
   await router.push(path)
@@ -47,6 +48,32 @@ describe('LoginView', () => {
     await flushPromises()
 
     expect(login).toHaveBeenCalledWith('eneko.irigoyen', 'password')
+    expect(router.currentRoute.value.name).toBe('home')
+  })
+
+  it('vuelve a la ruta del redirect', async () => {
+    const auth = useAuthStore()
+    vi.spyOn(auth, 'login').mockResolvedValue()
+    const { wrapper, router } = await mountLogin('/login?redirect=/x')
+
+    await wrapper.find('input#username').setValue('eneko.irigoyen')
+    await wrapper.find('input#password').setValue('password')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/x')
+  })
+
+  it('no sigue un redirect a otro dominio', async () => {
+    const auth = useAuthStore()
+    vi.spyOn(auth, 'login').mockResolvedValue()
+    const { wrapper, router } = await mountLogin('/login?redirect=//evil.com')
+
+    await wrapper.find('input#username').setValue('eneko.irigoyen')
+    await wrapper.find('input#password').setValue('password')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
     expect(router.currentRoute.value.name).toBe('home')
   })
 

@@ -48,13 +48,15 @@
 
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
 import InputText from 'primevue/inputtext'
+import { safeRedirect } from '../router/redirect'
 import { useAuthStore } from '../stores/auth'
 
 const auth = useAuthStore()
+const route = useRoute()
 const router = useRouter()
 
 const username = ref('')
@@ -65,7 +67,7 @@ async function submit() {
   submitting.value = true
   try {
     await auth.login(username.value.trim(), password.value)
-    await router.push({ name: 'home' })
+    await router.push(safeRedirect(route.query.redirect))
   } finally {
     submitting.value = false
   }
