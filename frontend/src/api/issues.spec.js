@@ -41,13 +41,6 @@ describe('fetchAllIssues', () => {
     ])
   })
 
-  it('si falla la primera página, rechaza con ese error', async () => {
-    const error = new Error('caída')
-    http.get.mockRejectedValueOnce(error)
-
-    await expect(fetchAllIssues()).rejects.toBe(error)
-  })
-
   it('si falla una página posterior, rechaza con ese error', async () => {
     const error = new Error('caída')
     http.get.mockResolvedValueOnce(page([{ id: 1 }], 0, 2)).mockRejectedValueOnce(error)

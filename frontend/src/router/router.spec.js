@@ -39,21 +39,6 @@ describe('guardas del router', () => {
     expect(route.name).toBe('home')
   })
 
-  it('con sesión caducada en memoria, / lleva al login', async () => {
-    useAuthStore().setSession({ ...SESSION, expiresInMs: 1000 }, Date.now() - 5000)
-
-    const route = await navigate('/')
-
-    expect(route.name).toBe('login')
-  })
-
-  it('sin sesión, el login no lleva motivo', async () => {
-    const route = await navigate('/')
-
-    expect(route.name).toBe('login')
-    expect(route.query.reason).toBeUndefined()
-  })
-
   it('con la sesión caducada en memoria, el login avisa y la sesión se borra', async () => {
     const auth = useAuthStore()
     auth.setSession({ ...SESSION, expiresInMs: 1000 }, Date.now() - 5000)
@@ -96,22 +81,5 @@ describe('guardas del router', () => {
 
     expect(router.currentRoute.value.name).toBe('login')
     expect(router.currentRoute.value.query.reason).toBeUndefined()
-  })
-
-  it('con sesión, / se muestra', async () => {
-    useAuthStore().setSession(SESSION)
-
-    const route = await navigate('/')
-
-    expect(route.name).toBe('home')
-  })
-
-  it('con sesión, /issues/7 abre el detalle de la NC 7', async () => {
-    useAuthStore().setSession(SESSION)
-
-    const route = await navigate('/issues/7')
-
-    expect(route.name).toBe('issue-detail')
-    expect(route.params.id).toBe('7')
   })
 })

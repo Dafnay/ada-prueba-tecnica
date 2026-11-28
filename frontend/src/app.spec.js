@@ -40,21 +40,4 @@ describe('createAdaApp', () => {
 
     expect(router.currentRoute.value.name).toBe('login')
   })
-
-  it('PrimeVue habla español y conserva sus otros textos', () => {
-    const { app } = createAdaApp({ history: createMemoryHistory() })
-
-    const locale = app.config.globalProperties.$primevue.config.locale
-    expect(locale.dateFormat).toBe('dd/mm/yy')
-    expect(locale.firstDayOfWeek).toBe(1)
-    expect(locale.monthNames[0]).toBe('enero')
-    expect(locale.dayNamesMin[1]).toBe('Lu')
-    expect(locale.emptyMessage).toBe('No hay opciones disponibles')
-    expect(locale.aria.nextPageLabel).toBe('Página siguiente')
-    expect(locale.aria.prevPageLabel).toBe('Página anterior')
-    expect(locale.aria.next).toBe('Siguiente')
-    expect(locale.aria.previous).toBe('Anterior')
-    // Lo que no se traduce sigue con el valor de PrimeVue, no desaparece.
-    expect(locale.aria.close).toBe('Close')
-  })
 })

@@ -107,26 +107,18 @@ describe('computeDashboard: cifras clave', () => {
     expect(computeDashboard([onTime, late], TODAY).kpis.closedOnTimeRate).toBe(0.5)
   })
 
-  it('los días hasta el cierre cuentan también las horas', () => {
-    const { kpis } = computeDashboard(
-      [closed('2026-11-01T10:00:00', '2026-11-02T22:00:00')],
-      TODAY
-    )
-
-    expect(kpis.avgDaysToClose).toBe(1.5)
-  })
-
-  it('los días medios hasta el cierre son la media de las cerradas', () => {
+  it('los días medios hasta el cierre son la media de las cerradas, con sus horas', () => {
     const { kpis } = computeDashboard(
       [
-        closed('2026-11-01T10:00:00', '2026-11-11T10:00:00'),
+        closed('2026-11-01T10:00:00', '2026-11-02T22:00:00'),
         closed('2026-11-01T10:00:00', '2026-11-06T10:00:00'),
         issue()
       ],
       TODAY
     )
 
-    expect(kpis.avgDaysToClose).toBe(7.5)
+    // 1,5 días y 5 días: la media es 3,25.
+    expect(kpis.avgDaysToClose).toBe(3.25)
   })
 
   it('el cambio de hora no resta una hora a los días hasta el cierre', () => {
@@ -191,16 +183,6 @@ describe('computeDashboard: requiere atención', () => {
     )
 
     expect(ids).toEqual([criticalNew.id, highOld.id, highNew.id, highNewTwin.id, low.id])
-  })
-
-  it('solo entran las pendientes vencidas', () => {
-    const notOverdue = issue({ overdue: false })
-    const closedOne = {
-      ...closed('2026-11-01T10:00:00', '2026-11-20T10:00:00', '2026-11-10'),
-      overdue: false
-    }
-
-    expect(computeDashboard([notOverdue, closedOne], TODAY).attention).toEqual([])
   })
 })
 

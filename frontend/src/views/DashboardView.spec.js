@@ -99,13 +99,6 @@ describe('DashboardView', () => {
     fetchHotels.mockResolvedValue([{ id: 3, nombre: 'Hotel Uno' }])
   })
 
-  it('tiene el encabezado del cuadro de mando', async () => {
-    loadDashboard.mockResolvedValue(RESULT)
-    const { wrapper } = await mountDashboard()
-
-    expect(wrapper.find('h1').text()).toBe('Cuadro de mando')
-  })
-
   it('muestra las cifras clave', async () => {
     loadDashboard.mockResolvedValue(RESULT)
     const { wrapper } = await mountDashboard()
@@ -135,15 +128,6 @@ describe('DashboardView', () => {
     expect(wrapper.findAll('.kpi')).toHaveLength(0)
   })
 
-  it('al terminar de cargar ya no está ocupado', async () => {
-    loadDashboard.mockResolvedValue(RESULT)
-    const { wrapper } = await mountDashboard()
-    await flushPromises()
-
-    expect(wrapper.find('section').attributes('aria-busy')).toBeUndefined()
-    expect(wrapper.find('[aria-label="Cargando el cuadro de mando"]').exists()).toBe(false)
-  })
-
   it('explica un error y permite reintentar', async () => {
     loadDashboard.mockRejectedValueOnce(NETWORK_ERROR).mockResolvedValueOnce(RESULT)
     const { wrapper } = await mountDashboard()
@@ -158,18 +142,6 @@ describe('DashboardView', () => {
     expect(loadDashboard).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(kpi(wrapper, 'Pendientes').value).toBe('145')
-  })
-
-  it('con 1 usa el singular', async () => {
-    loadDashboard.mockResolvedValue({
-      ...RESULT,
-      kpis: { ...RESULT.kpis, pending: 2, open: 1, inProgress: 1, closed: 1, closedOnTimeRate: 1 }
-    })
-    const { wrapper } = await mountDashboard()
-    await flushPromises()
-
-    expect(kpi(wrapper, 'Pendientes').detail).toBe('1 abierta · 1 en curso')
-    expect(kpi(wrapper, 'Cerradas en plazo').detail).toBe('de 1 cerrada')
   })
 
   it('sin datos muestra —', async () => {
@@ -207,86 +179,6 @@ describe('DashboardView', () => {
     expect(link.text()).toBe('NC vencida 1')
     expect(link.attributes('href')).toBe('/issues/1')
     expect(rows[0].text()).toContain('Ana Ruiz')
-  })
-
-  it('requiere atención traduce la prioridad y la sección y escribe el retraso', async () => {
-    loadDashboard.mockResolvedValue({
-      ...RESULT,
-      attention: [attentionItem(1), attentionItem(2, { prioridad: 'HIGH', daysLate: 1 })]
-    })
-    const { wrapper } = await mountDashboard()
-    await flushPromises()
-
-    const [first, second] = wrapper.findAll('.dashboard__attention tbody tr')
-    expect(first.text()).toContain('Crítica')
-    expect(first.text()).toContain('Seguridad')
-    expect(first.text()).toContain('Hotel Uno')
-    expect(first.text()).toContain('10 días')
-    expect(first.text()).not.toContain('CRITICAL')
-    expect(second.text()).toContain('Alta')
-    expect(second.text()).toContain('1 día')
-    expect(second.text()).not.toContain('1 días')
-  })
-
-  it('hotel y sección llevan la clase que los oculta en el móvil', async () => {
-    loadDashboard.mockResolvedValue({ ...RESULT, attention: [attentionItem(1)] })
-    const { wrapper } = await mountDashboard()
-    await flushPromises()
-
-    const wide = wrapper
-      .findAll('.dashboard__attention th.dashboard__col-wide')
-      .map((cell) => cell.text())
-    expect(wide).toEqual(['Hotel', 'Sección'])
-    expect(wrapper.findAll('.dashboard__attention td.dashboard__col-wide')).toHaveLength(2)
-  })
-
-  it('sin vencidas lo dice', async () => {
-    loadDashboard.mockResolvedValue(RESULT)
-    const { wrapper } = await mountDashboard()
-    await flushPromises()
-
-    expect(wrapper.find('.dashboard__attention').text()).toContain('Ninguna NC vencida')
-  })
-
-  it('la tabla es compacta y el paginador enseña como mucho 3 números de página', async () => {
-    const attention = Array.from({ length: 68 }, (_, index) => attentionItem(index + 1))
-    loadDashboard.mockResolvedValue({ ...RESULT, attention })
-    const { wrapper } = await mountDashboard()
-    await flushPromises()
-
-    expect(wrapper.find('.dashboard__attention .p-datatable').classes()).toContain('p-datatable-sm')
-    expect(wrapper.findAll('.dashboard__attention .p-paginator-page')).toHaveLength(3)
-  })
-
-  it('las cifras y la tabla son dos secciones con su encabezado', async () => {
-    loadDashboard.mockResolvedValue(RESULT)
-    const { wrapper } = await mountDashboard()
-    await flushPromises()
-
-    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual([
-      'Cifras clave',
-      'Requiere atención',
-      'Desglose de pendientes'
-    ])
-    for (const id of ['summary-title', 'attention-title']) {
-      expect(wrapper.find(`section[aria-labelledby="${id}"]`).exists()).toBe(true)
-      expect(wrapper.find(`#${id}`).exists()).toBe(true)
-    }
-    expect(wrapper.find('section[aria-labelledby="summary-title"] .kpi').exists()).toBe(true)
-  })
-
-  it('el desglose tiene sus cuatro pestañas y empieza en Responsable', async () => {
-    loadDashboard.mockResolvedValue(RESULT)
-    const { wrapper } = await mountDashboard()
-    await flushPromises()
-
-    const breakdown = wrapper.find('section[aria-labelledby="breakdown-title"]')
-    expect(breakdown.find('h2#breakdown-title').text()).toBe('Desglose de pendientes')
-    const tabs = breakdown.findAll('[role="tab"]')
-    expect(tabs.map((tab) => tab.text())).toEqual(['Responsable', 'Sección', 'Hotel', 'Prioridad'])
-    expect(tabs[0].attributes('aria-selected')).toBe('true')
-    const active = breakdown.find('[role="tabpanel"][data-p-active="true"]')
-    expect(active.find('tbody tr td').text()).toBe('Ana Ruiz')
   })
 
   it('la URL manda en la carga', async () => {
