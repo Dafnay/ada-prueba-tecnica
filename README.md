@@ -58,7 +58,7 @@ El seed (8 hoteles, 60 auditorías, 400 NC) cubre los últimos 12 meses hasta el
 
 ### Frontend (esqueleto)
 
-Node 20+. Es un punto de partida: login vacío con un TODO.
+Node 22.13+ (Node 20 está sin soporte desde abril de 2026, y Vitest 5 y ESLint 10 lo requieren). La app arranca también con Node 20; los tests no. Es un punto de partida: login vacío con un TODO.
 
 ```bash
 cd frontend
@@ -67,6 +67,34 @@ npm run dev
 ```
 
 http://localhost:5173 — Vite proxifica `/api` hacia `:8080`. CORS también admite el origen `http://localhost:5173` si el cliente llama a `http://localhost:8080` (ver `frontend/.env.example`).
+
+## Tests y calidad
+
+Todos los comandos se lanzan desde la raíz del repo.
+
+### Backend
+
+Necesita JDK 22. Sin JDK 22 en local, en Docker:
+
+```bash
+docker run --rm -v "$PWD/backend":/app -v ada-m2:/root/.m2 -w /app eclipse-temurin:22-jdk ./mvnw verify
+```
+
+### Frontend
+
+Tests unitarios (Vitest + Vue Test Utils, entorno happy-dom):
+
+```bash
+npm --prefix frontend test
+```
+
+`npm --prefix frontend run test:watch` los relanza al guardar.
+
+Cada test unitario vive junto al fichero que prueba, con el mismo nombre y el sufijo `.spec.js` (`src/stores/auth.js` → `src/stores/auth.spec.js`). Así, aunque el proyecto crezca, el test de un fichero se encuentra siempre a su lado y se mueve o se borra con él. Vitest recoge todo lo que case con `src/**/*.spec.js`.
+
+### Integración continua
+
+`.github/workflows/ci.yml` pasa los tests del backend (JDK 22) y del frontend (Node 22) en cada push y pull request.
 
 ## Usuarios demo
 
