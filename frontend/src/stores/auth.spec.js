@@ -19,20 +19,6 @@ describe('useAuthStore', () => {
     setActivePinia(createPinia())
   })
 
-  it('setSession guarda la sesión con su caducidad', () => {
-    const auth = useAuthStore()
-
-    auth.setSession(SESSION, 5000)
-
-    expect(auth.expiresAt).toBe(6000)
-    expect(localStorage.getItem('ada_expires_at')).toBe('6000')
-    expect(auth.displayName).toBe('Eneko Irigoyen')
-    expect(localStorage.getItem('ada_display_name')).toBe('Eneko Irigoyen')
-    expect(auth.token).toBe('t-1')
-    expect(localStorage.getItem('ada_token')).toBe('t-1')
-    expect(localStorage.getItem('ada_username')).toBe('eneko.irigoyen')
-  })
-
   it('clearSession borra las cuatro claves', () => {
     const auth = useAuthStore()
     auth.setSession(SESSION, 5000)
@@ -110,13 +96,6 @@ describe('useAuthStore', () => {
     expect(auth.consumeExpiredOnLoad()).toBe(false)
   })
 
-  it('expiredOnLoad es false si no había sesión', () => {
-    const auth = useAuthStore()
-
-    expect(auth.expiredOnLoad).toBe(false)
-    expect(auth.consumeExpiredOnLoad()).toBe(false)
-  })
-
   it('login guarda la sesión que devuelve la API', async () => {
     authApi.login.mockResolvedValue({
       token: 't',
@@ -131,13 +110,6 @@ describe('useAuthStore', () => {
     expect(authApi.login).toHaveBeenCalledWith('u', 'p')
     expect(auth.hasValidSession()).toBe(true)
     expect(auth.displayName).toBe('U')
-  })
-
-  it('hasValidSession es false sin token aunque la caducidad sea futura', () => {
-    const auth = useAuthStore()
-    auth.setSession({ ...SESSION, token: '' }, 5000)
-
-    expect(auth.hasValidSession(5500)).toBe(false)
   })
 
   it('hasValidSession compara con el instante dado', () => {

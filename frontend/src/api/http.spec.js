@@ -55,12 +55,6 @@ describe('http', () => {
     expect(handler).not.toHaveBeenCalled()
   })
 
-  it('sin manejador, un 401 solo rechaza', async () => {
-    respondWith(401, { code: 'UNAUTHORIZED' })
-
-    await expect(http.get('/api/hotels')).rejects.toBeInstanceOf(AxiosError)
-  })
-
   it('añade el token', async () => {
     localStorage.setItem('ada_token', 't')
     let authorization

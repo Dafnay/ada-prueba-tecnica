@@ -1,6 +1,7 @@
 import { createRouter } from 'vue-router'
 import AppLayout from '../layouts/AppLayout.vue'
-import HomeView from '../views/HomeView.vue'
+import DashboardView from '../views/DashboardView.vue'
+import IssueDetailView from '../views/IssueDetailView.vue'
 import LoginView from '../views/LoginView.vue'
 import { SESSION_EXPIRED_REASON, useAuthStore } from '../stores/auth'
 
@@ -13,7 +14,10 @@ export function createAppRouter(history) {
         path: '/',
         component: AppLayout,
         meta: { requiresAuth: true },
-        children: [{ path: '', name: 'home', component: HomeView }]
+        children: [
+          { path: '', name: 'home', component: DashboardView },
+          { path: 'issues/:id', name: 'issue-detail', component: IssueDetailView, props: true }
+        ]
       },
       { path: '/:pathMatch(.*)*', redirect: { name: 'home' } }
     ]
