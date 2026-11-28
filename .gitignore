@@ -13,6 +13,7 @@ frontend/dist/
 frontend/.vite/
 frontend/playwright-report/
 frontend/test-results/
+frontend/coverage/
 
 # IDE / OS
 .idea/

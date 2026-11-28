@@ -106,6 +106,13 @@ npm --prefix frontend run lint:styles
 
 Los colores salen del preset de PrimeVue (`src/theme/preset.js`, Aura con primario `sky`) como variables `--p-*`. El resto de valores son tokens propios `--app-*` en `src/styles/tokens.css`, que documenta también los dos únicos puntos de corte admitidos: `48rem` y `64rem`.
 
+### Cobertura
+
+Se mide sin umbral: sirve para ver qué queda sin probar, no para bloquear.
+
+- Backend: el mismo comando de tests (`./mvnw verify`) deja el informe de JaCoCo en `backend/target/site/jacoco/index.html`.
+- Frontend: `npm --prefix frontend run test:coverage` muestra el resumen en la terminal y deja el informe en `frontend/coverage/index.html`.
+
 ### Pruebas end-to-end (Playwright)
 
 Recorren la app en Chromium contra la API real, en dos tamaños: escritorio y móvil (360 px de ancho). En cada página comprueban la accesibilidad con axe (WCAG 2.1 AA, sin fallos graves ni críticos) y que no haya scroll horizontal.

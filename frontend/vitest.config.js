@@ -6,7 +6,12 @@ export default mergeConfig(
   defineConfig({
     test: {
       environment: 'happy-dom',
-      include: ['src/**/*.spec.js']
+      include: ['src/**/*.spec.js'],
+      coverage: {
+        provider: 'v8',
+        reporter: ['text', 'html'],
+        include: ['src/**']
+      }
     }
   })
 )
