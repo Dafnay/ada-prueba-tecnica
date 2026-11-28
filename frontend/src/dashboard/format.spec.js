@@ -8,8 +8,9 @@ describe('format', () => {
   })
 
   it('formatPercent da un porcentaje con coma, o — sin dato', () => {
-    expect(formatPercent(0.745)).toBe('74,5 %')
-    expect(formatPercent(1)).toBe('100 %')
+    // Espacio duro antes del %: la cifra y el símbolo no se separan al cambiar de línea.
+    expect(formatPercent(0.745)).toBe('74,5\u00a0%')
+    expect(formatPercent(1)).toBe('100\u00a0%')
     expect(formatPercent(null)).toBe('—')
   })
 

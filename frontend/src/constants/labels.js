@@ -1,4 +1,4 @@
-// Textos en español de los enums de la API. Sin librería de i18n: el enunciado solo pide español.
+// Textos en español de los enums de la API.
 
 export const STATUS_LABELS = {
   OPEN: 'Abierta',

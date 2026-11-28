@@ -19,6 +19,20 @@ const RESULT = {
     closed: 255,
     closedOnTimeRate: 0.745,
     avgDaysToClose: 14.38
+  },
+  attention: []
+}
+
+function attentionItem(id, overrides = {}) {
+  return {
+    id,
+    titulo: `NC vencida ${id}`,
+    responsable: 'Ana Ruiz',
+    hotelNombre: 'Hotel Uno',
+    seccion: 'SEGURIDAD',
+    prioridad: 'CRITICAL',
+    daysLate: 10,
+    ...overrides
   }
 }
 
@@ -27,7 +41,10 @@ const NETWORK_ERROR = { code: 'ERR_NETWORK' }
 async function mountDashboard() {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/', name: 'home', component: DashboardView }]
+    routes: [
+      { path: '/', name: 'home', component: DashboardView },
+      { path: '/issues/:id', name: 'issue-detail', component: { template: '<div />' } }
+    ]
   })
   await router.push('/')
   await router.isReady()
@@ -73,11 +90,11 @@ describe('DashboardView', () => {
       value: '145',
       detail: '80 abiertas · 65 en curso'
     })
-    expect(kpi(wrapper, 'Vencidas')).toEqual({ value: '68', detail: '46,9 % de las pendientes' })
+    expect(kpi(wrapper, 'Vencidas')).toEqual({ value: '68', detail: '46,9\u00a0% de las pendientes' })
     expect(kpi(wrapper, 'Críticas y altas pendientes').value).toBe('65')
     expect(kpi(wrapper, 'Vencen en 7 días').value).toBe('13')
     expect(kpi(wrapper, 'Cerradas en plazo')).toEqual({
-      value: '74,5 %',
+      value: '74,5\u00a0%',
       detail: 'de 255 cerradas'
     })
     expect(kpi(wrapper, 'Días medios hasta el cierre').value).toBe('14,4')
@@ -148,5 +165,85 @@ describe('DashboardView', () => {
     expect(kpi(wrapper, 'Vencidas').detail).toBe('—')
     expect(kpi(wrapper, 'Cerradas en plazo').value).toBe('—')
     expect(kpi(wrapper, 'Días medios hasta el cierre').value).toBe('—')
+  })
+
+  it('requiere atención pinta 10 filas por página con su enlace', async () => {
+    const attention = Array.from({ length: 12 }, (_, index) => attentionItem(index + 1))
+    loadDashboard.mockResolvedValue({ ...RESULT, attention })
+    const { wrapper } = await mountDashboard()
+    await flushPromises()
+
+    expect(wrapper.find('#attention-title').text()).toBe('Requiere atención')
+    const rows = wrapper.findAll('.dashboard__attention tbody tr')
+    expect(rows).toHaveLength(10)
+    const link = rows[0].find('a')
+    expect(link.text()).toBe('NC vencida 1')
+    expect(link.attributes('href')).toBe('/issues/1')
+    expect(rows[0].text()).toContain('Ana Ruiz')
+  })
+
+  it('requiere atención traduce la prioridad y la sección y escribe el retraso', async () => {
+    loadDashboard.mockResolvedValue({
+      ...RESULT,
+      attention: [attentionItem(1), attentionItem(2, { prioridad: 'HIGH', daysLate: 1 })]
+    })
+    const { wrapper } = await mountDashboard()
+    await flushPromises()
+
+    const [first, second] = wrapper.findAll('.dashboard__attention tbody tr')
+    expect(first.text()).toContain('Crítica')
+    expect(first.text()).toContain('Seguridad')
+    expect(first.text()).toContain('Hotel Uno')
+    expect(first.text()).toContain('10 días')
+    expect(first.text()).not.toContain('CRITICAL')
+    expect(second.text()).toContain('Alta')
+    expect(second.text()).toContain('1 día')
+    expect(second.text()).not.toContain('1 días')
+  })
+
+  it('hotel y sección llevan la clase que los oculta en el móvil', async () => {
+    loadDashboard.mockResolvedValue({ ...RESULT, attention: [attentionItem(1)] })
+    const { wrapper } = await mountDashboard()
+    await flushPromises()
+
+    const wide = wrapper
+      .findAll('.dashboard__attention th.dashboard__col-wide')
+      .map((cell) => cell.text())
+    expect(wide).toEqual(['Hotel', 'Sección'])
+    expect(wrapper.findAll('.dashboard__attention td.dashboard__col-wide')).toHaveLength(2)
+  })
+
+  it('sin vencidas lo dice', async () => {
+    loadDashboard.mockResolvedValue(RESULT)
+    const { wrapper } = await mountDashboard()
+    await flushPromises()
+
+    expect(wrapper.find('.dashboard__attention').text()).toContain('Ninguna NC vencida')
+  })
+
+  it('la tabla es compacta y el paginador enseña como mucho 3 números de página', async () => {
+    const attention = Array.from({ length: 68 }, (_, index) => attentionItem(index + 1))
+    loadDashboard.mockResolvedValue({ ...RESULT, attention })
+    const { wrapper } = await mountDashboard()
+    await flushPromises()
+
+    expect(wrapper.find('.dashboard__attention .p-datatable').classes()).toContain('p-datatable-sm')
+    expect(wrapper.findAll('.dashboard__attention .p-paginator-page')).toHaveLength(3)
+  })
+
+  it('las cifras y la tabla son dos secciones con su encabezado', async () => {
+    loadDashboard.mockResolvedValue(RESULT)
+    const { wrapper } = await mountDashboard()
+    await flushPromises()
+
+    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual([
+      'Cifras clave',
+      'Requiere atención'
+    ])
+    for (const id of ['summary-title', 'attention-title']) {
+      expect(wrapper.find(`section[aria-labelledby="${id}"]`).exists()).toBe(true)
+      expect(wrapper.find(`#${id}`).exists()).toBe(true)
+    }
+    expect(wrapper.find('section[aria-labelledby="summary-title"] .kpi').exists()).toBe(true)
   })
 })

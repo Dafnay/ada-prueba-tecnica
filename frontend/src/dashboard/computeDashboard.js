@@ -1,3 +1,5 @@
+import { PRIORITY_ORDER } from '../constants/labels'
+
 // Calcula el cuadro de mando a partir de las NC del listado. Función pura: "hoy" llega como
 // parámetro (AAAA-MM-DD) para que los tests fijen la fecha.
 
@@ -12,6 +14,28 @@ function toUtcMs(value) {
 
 function daysBetween(from, to) {
   return (toUtcMs(to) - toUtcMs(from)) / DAY_MS
+}
+
+// Las vencidas, de la prioridad más alta a la más baja; con la misma prioridad, las de más días
+// de retraso primero, y con empate, el id menor para que el orden sea estable.
+function attentionList(pending, today) {
+  return pending
+    .filter((issue) => issue.overdue)
+    .map((issue) => ({
+      id: issue.id,
+      titulo: issue.titulo,
+      responsable: issue.responsable,
+      hotelNombre: issue.hotelNombre,
+      seccion: issue.seccion,
+      prioridad: issue.prioridad,
+      daysLate: daysBetween(issue.dueDate, today)
+    }))
+    .sort(
+      (a, b) =>
+        PRIORITY_ORDER.indexOf(a.prioridad) - PRIORITY_ORDER.indexOf(b.prioridad) ||
+        b.daysLate - a.daysLate ||
+        a.id - b.id
+    )
 }
 
 export function computeDashboard(issues, today) {
@@ -40,6 +64,7 @@ export function computeDashboard(issues, today) {
         daysToClose.length > 0
           ? daysToClose.reduce((sum, days) => sum + days, 0) / daysToClose.length
           : null
-    }
+    },
+    attention: attentionList(pending, today)
   }
 }

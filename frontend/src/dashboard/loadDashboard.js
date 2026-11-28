@@ -10,8 +10,7 @@ export function todayIso() {
   return `${now.getFullYear()}-${month}-${day}`
 }
 
-// Los filtros los aplica la API. La fase de agregados podrá cambiar lo de dentro manteniendo
-// la misma forma de respuesta.
+// Los filtros los aplica la API, no el cliente.
 export async function loadDashboard(filters = {}, today = todayIso()) {
   return computeDashboard(await fetchAllIssues(filters), today)
 }

@@ -105,4 +105,13 @@ describe('guardas del router', () => {
 
     expect(route.name).toBe('home')
   })
+
+  it('con sesión, /issues/7 abre el detalle de la NC 7', async () => {
+    useAuthStore().setSession(SESSION)
+
+    const route = await navigate('/issues/7')
+
+    expect(route.name).toBe('issue-detail')
+    expect(route.params.id).toBe('7')
+  })
 })

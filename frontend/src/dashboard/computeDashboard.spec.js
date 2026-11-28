@@ -153,3 +153,53 @@ describe('computeDashboard: cifras clave', () => {
     })
   })
 })
+
+describe('computeDashboard: requiere atención', () => {
+  it('calcula los días de retraso desde la fecha objetivo', () => {
+    const late = issue({
+      prioridad: 'HIGH',
+      overdue: true,
+      dueDate: '2026-11-18',
+      titulo: 'Grifo roto',
+      responsable: 'Ana Ruiz',
+      hotelNombre: 'Hotel Uno',
+      seccion: 'COCINA'
+    })
+
+    expect(computeDashboard([late], TODAY).attention).toEqual([
+      {
+        id: late.id,
+        titulo: 'Grifo roto',
+        responsable: 'Ana Ruiz',
+        hotelNombre: 'Hotel Uno',
+        seccion: 'COCINA',
+        prioridad: 'HIGH',
+        daysLate: 10
+      }
+    ])
+  })
+
+  it('ordena por prioridad, después por días de retraso y después por id', () => {
+    const highOld = issue({ prioridad: 'HIGH', overdue: true, dueDate: '2026-10-29' })
+    const criticalNew = issue({ prioridad: 'CRITICAL', overdue: true, dueDate: '2026-11-26' })
+    const highNew = issue({ prioridad: 'HIGH', overdue: true, dueDate: '2026-11-26' })
+    const highNewTwin = issue({ prioridad: 'HIGH', overdue: true, dueDate: '2026-11-26' })
+    const low = issue({ prioridad: 'LOW', overdue: true, dueDate: '2026-01-01' })
+
+    const ids = computeDashboard([low, highNewTwin, highNew, highOld, criticalNew], TODAY).attention.map(
+      (item) => item.id
+    )
+
+    expect(ids).toEqual([criticalNew.id, highOld.id, highNew.id, highNewTwin.id, low.id])
+  })
+
+  it('solo entran las pendientes vencidas', () => {
+    const notOverdue = issue({ overdue: false })
+    const closedOne = {
+      ...closed('2026-11-01T10:00:00', '2026-11-20T10:00:00', '2026-11-10'),
+      overdue: false
+    }
+
+    expect(computeDashboard([notOverdue, closedOne], TODAY).attention).toEqual([])
+  })
+})
