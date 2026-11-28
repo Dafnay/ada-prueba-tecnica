@@ -1,12 +1,6 @@
 import { expect, test } from '@playwright/test'
+import { loginAs } from './support/auth.js'
 import { expectNoHorizontalScroll, expectNoSeriousA11yViolations } from './support/guards.js'
-
-async function loginAs(page, username, password = 'password') {
-  await page.goto('/login')
-  await page.getByLabel('Usuario').fill(username)
-  await page.getByLabel('Contraseña').fill(password)
-  await page.getByRole('button', { name: 'Entrar' }).click()
-}
 
 function pathnameOf(page) {
   return new URL(page.url()).pathname
@@ -32,7 +26,8 @@ test('entra con un usuario demo', async ({ page }) => {
 
   await loginAs(page, 'eneko.irigoyen')
 
-  await expect(page.getByText('Hola, Eneko Irigoyen')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Cuadro de mando' })).toBeVisible()
+  await expect(page.getByRole('banner')).toContainText('Eneko Irigoyen')
   expect(pathnameOf(page)).toBe('/')
   await expectNoSeriousA11yViolations(page)
   await expectNoHorizontalScroll(page)
@@ -40,11 +35,11 @@ test('entra con un usuario demo', async ({ page }) => {
 
 test('la sesión sobrevive a una recarga', async ({ page }) => {
   await loginAs(page, 'eneko.irigoyen')
-  await expect(page.getByText('Hola, Eneko Irigoyen')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Cuadro de mando' })).toBeVisible()
 
   await page.reload()
 
-  await expect(page.getByText('Hola, Eneko Irigoyen')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Cuadro de mando' })).toBeVisible()
 })
 
 test('una ruta privada sin sesión lleva al login', async ({ page }) => {
@@ -58,7 +53,7 @@ test('una ruta privada sin sesión lleva al login', async ({ page }) => {
 
 test('cierra sesión', async ({ page }) => {
   await loginAs(page, 'aranzazu.pellicer')
-  await expect(page.getByRole('heading', { name: 'Hola, Aránzazu Pellicer' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Cuadro de mando' })).toBeVisible()
   await expect(page.locator('header').getByText('Aránzazu Pellicer')).toBeVisible()
   await expectNoSeriousA11yViolations(page)
   await expectNoHorizontalScroll(page)
@@ -84,6 +79,14 @@ test('un nombre muy largo se recorta y no desborda la cabecera', async ({ page }
     localStorage.setItem('ada_display_name', name)
     localStorage.setItem('ada_expires_at', String(Date.now() + 60000))
   }, longName)
+  // El token es falso: el cuadro de mando recibe una página vacía en vez de un 401 de la API.
+  // Por pathname exacto: un glob como **/api/issues** también atraparía el módulo de Vite
+  // /src/api/issues.js.
+  await page.route((url) => url.pathname === '/api/issues', (route) =>
+    route.fulfill({
+      json: { content: [], page: 0, size: 500, totalElements: 0, totalPages: 0, first: true, last: true }
+    })
+  )
 
   await page.goto('/')
 
@@ -115,7 +118,7 @@ test('un nombre muy largo se recorta y no desborda la cabecera', async ({ page }
 test('en móvil la cabecera cabe en una línea con las iniciales', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile', 'Las iniciales solo se ven en móvil')
   await loginAs(page, 'aranzazu.pellicer')
-  await expect(page.getByRole('heading', { name: 'Hola, Aránzazu Pellicer' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Cuadro de mando' })).toBeVisible()
 
   const header = page.getByRole('banner')
   await expect(header.locator('.layout__avatar')).toBeVisible()
