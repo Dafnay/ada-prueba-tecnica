@@ -1,0 +1,30 @@
+# MySQL 8 opcional para la API (perfil Spring `mysql`).
+# Uso: docker compose up -d
+#      cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=mysql
+# JDK 22, Spring Boot 3.3.0. API (H2): docker compose --profile api up --build
+services:
+  api:
+    profiles: ["api"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: ada-nc-api
+    container_name: ada-nc-api
+    ports:
+      - "8080:8080"
+  mysql:
+    image: mysql:8.4
+    container_name: ada-nc-mysql
+    environment:
+      MYSQL_DATABASE: ada_nc
+      MYSQL_USER: ada
+      MYSQL_PASSWORD: ada
+      MYSQL_ROOT_PASSWORD: ada-root-demo
+    ports:
+      - "3306:3306"
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uada", "-pada"]
+      interval: 5s
+      timeout: 5s
+      retries: 20

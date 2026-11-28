@@ -1,0 +1,26 @@
+# Perfil de tests: H2 + Flyway
+spring:
+  datasource:
+    url: jdbc:h2:mem:ada_nc_test;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_batch_fetch_size: 16
+  flyway:
+    enabled: true
+  jackson:
+    serialization:
+      WRITE_DATES_AS_TIMESTAMPS: false
+
+app:
+  jwt:
+    secret: "ada-prueba-tecnica-test-secret-32bytes-min"
+    expiration-ms: 3600000
+  cors:
+    allowed-origins: http://localhost:5173

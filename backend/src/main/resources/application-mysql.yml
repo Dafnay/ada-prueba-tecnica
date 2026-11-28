@@ -1,0 +1,15 @@
+# Perfil opcional: ./mvnw spring-boot:run -Dspring-boot.run.profiles=mysql
+# Requiere docker compose up -d (MySQL 8 en localhost:3306).
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/ada_nc?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8
+    username: ada
+    password: ada
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+  h2:
+    console:
+      enabled: false
