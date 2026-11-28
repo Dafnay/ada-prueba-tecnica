@@ -18,6 +18,14 @@ export default [
     }
   },
   {
+    rules: {
+      // Por defecto exige a la vez "for" y anidar el campo en la etiqueta, y rechaza
+      // incluso <label for> junto a su campo. Basta con una de las dos; que la etiqueta
+      // apunte a un campo real lo comprueban los tests y axe.
+      'vuejs-accessibility/label-has-for': ['error', { required: { some: ['nesting', 'id'] } }]
+    }
+  },
+  {
     files: ['*.config.js', 'e2e/**/*.js'],
     languageOptions: {
       globals: { ...globals.node }

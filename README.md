@@ -56,9 +56,9 @@ python3 backend/scripts/generate_seed.py
 
 El seed (8 hoteles, 60 auditorías, 400 NC) cubre los últimos 12 meses hasta el día de arranque.
 
-### Frontend (esqueleto)
+### Frontend
 
-Node 22.13+ (Node 20 está sin soporte desde abril de 2026, y Vitest 5 y ESLint 10 lo requieren). La app arranca también con Node 20; los tests no. Es un punto de partida: login vacío con un TODO.
+Node 22.13+ (Node 20 está sin soporte desde abril de 2026, y Vitest 5 y ESLint 10 lo requieren). La app arranca también con Node 20; los tests no.
 
 ```bash
 cd frontend
@@ -67,6 +67,16 @@ npm run dev
 ```
 
 http://localhost:5173 — Vite proxifica `/api` hacia `:8080`. CORS también admite el origen `http://localhost:5173` si el cliente llama a `http://localhost:8080` (ver `frontend/.env.example`).
+
+### Cómo entrar
+
+Con la API y el front levantados, abre http://localhost:5173/login y entra con cualquiera de los [usuarios demo](#usuarios-demo) (contraseña `password`). Al entrar llegas a la página de inicio, que te saluda por tu nombre; el cuadro de mando llegará en la siguiente fase.
+
+La sesión se guarda en el navegador, así que sigue abierta aunque recargues la página. Dura 24 horas: al caducar, o si la API la rechaza (401), se cierra sola y vuelves al login, que te avisa de que la sesión ha caducado.
+
+Si dejas un campo vacío, el formulario te dice cuál falta sin llamar a la API. Con un usuario o una contraseña incorrectos verás "Usuario o contraseña incorrectos" (la contraseña distingue mayúsculas). Si la API no está levantada, el mensaje te dice que no se puede conectar con el servidor.
+
+Las pantallas de la app exigen sesión: si abres cualquiera sin haber entrado, te lleva al login y, al entrar, vuelve a la que querías abrir. La cabecera muestra tu nombre y el botón **Cerrar sesión**, arriba a la derecha. En móvil todo cabe en una línea: el nombre se cambia por un círculo con tus iniciales (los lectores de pantalla siguen leyendo el nombre completo) y el botón se queda en su icono.
 
 ## Tests y calidad
 
@@ -115,7 +125,7 @@ Se mide sin umbral: sirve para ver qué queda sin probar, no para bloquear.
 
 ### Pruebas end-to-end (Playwright)
 
-Recorren la app en Chromium contra la API real, en dos tamaños: escritorio y móvil (360 px de ancho). En cada página comprueban la accesibilidad con axe (WCAG 2.1 AA, sin fallos graves ni críticos) y que no haya scroll horizontal.
+Recorren la app en Chromium contra la API real, en dos tamaños: escritorio y móvil (360 px de ancho). En cada página comprueban la accesibilidad con axe (WCAG 2.1 AA, sin fallos graves ni críticos) y que no haya scroll horizontal. axe se pasa cuando han terminado las animaciones, para no medir un aviso a medio aparecer.
 
 1. Levanta la API (solo el servicio `api`, sin MySQL):
 
