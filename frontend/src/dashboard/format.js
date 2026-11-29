@@ -33,3 +33,11 @@ export function formatDate(iso) {
 export function formatDateTime(iso) {
   return asUtc(iso).toLocaleString('es-ES', DATE_TIME_OPTIONS)
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+// Días entre dos fechas AAAA-MM-DD. Se leen como medianoche UTC para que un cambio de hora no
+// reste ni sume una hora a la cuenta.
+export function daysBetween(from, to) {
+  return (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS
+}

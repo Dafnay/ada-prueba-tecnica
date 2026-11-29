@@ -15,7 +15,18 @@ export async function fetchAllIssues(params = {}) {
 }
 
 async function fetchPage(params, page) {
-  const response = await http.get('/api/issues', { params: { ...params, size: PAGE_SIZE, page } })
+  const response = await http.get('/api/issues', {
+    params: { ...params, size: PAGE_SIZE, page },
+    // Un array viaja como parámetro repetido (sort=a&sort=b), que es lo que entiende Spring.
+    paramsSerializer: { indexes: null }
+  })
+  return response.data
+}
+
+// Cifras clave y desgloses del cuadro de mando, calculados por la API con los mismos filtros
+// que el listado.
+export async function fetchIssueAggregates(filters = {}) {
+  const response = await http.get('/api/issues/aggregates', { params: filters })
   return response.data
 }
 
