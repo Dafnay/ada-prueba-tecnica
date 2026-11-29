@@ -15,3 +15,21 @@ export function formatPercent(rate) {
 export function plural(count, singular, pluralText) {
   return `${count} ${count === 1 ? singular : pluralText}`
 }
+
+// Las fechas de la API no llevan zona y se escriben tal cual: se montan en UTC con sus
+// componentes y se formatean en UTC, así ninguna zona horaria mueve el día ni la hora.
+const DATE_OPTIONS = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }
+const DATE_TIME_OPTIONS = { ...DATE_OPTIONS, hour: '2-digit', minute: '2-digit' }
+
+function asUtc(iso) {
+  const [year, month, day, hour = 0, minute = 0] = iso.split(/[-T:]/).map(Number)
+  return new Date(Date.UTC(year, month - 1, day, hour, minute))
+}
+
+export function formatDate(iso) {
+  return iso ? asUtc(iso).toLocaleDateString('es-ES', DATE_OPTIONS) : NO_DATA
+}
+
+export function formatDateTime(iso) {
+  return asUtc(iso).toLocaleString('es-ES', DATE_TIME_OPTIONS)
+}

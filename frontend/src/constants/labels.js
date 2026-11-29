@@ -33,6 +33,14 @@ export const PRIORITY_SEVERITY = {
   LOW: 'secondary'
 }
 
+// severity del Tag de PrimeVue para cada estado. Sin secondary, que en Aura no tiene fondo propio
+// sobre el gris de la página.
+export const STATUS_SEVERITY = {
+  OPEN: 'info',
+  IN_PROGRESS: 'info',
+  CLOSED: 'success'
+}
+
 export function label(map, value) {
   return map[value] ?? value
 }

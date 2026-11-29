@@ -13,15 +13,22 @@ describe('getErrorMessage', () => {
     expect(getErrorMessage({ response: { status: 500, data: '' } })).toBe(CONNECTION)
   })
 
-  it('las credenciales incorrectas dan el mensaje de la API', () => {
-    const error = {
+  it('los códigos pensados para el usuario dan el mensaje de la API', () => {
+    const credentials = {
       response: {
         status: 401,
         data: { code: 'AUTH_INVALID_CREDENTIALS', message: 'Usuario o contraseña incorrectos' }
       }
     }
+    const notFound = {
+      response: {
+        status: 404,
+        data: { code: 'RESOURCE_NOT_FOUND', message: 'No existe la NC 99999' }
+      }
+    }
 
-    expect(getErrorMessage(error)).toBe('Usuario o contraseña incorrectos')
+    expect(getErrorMessage(credentials)).toBe('Usuario o contraseña incorrectos')
+    expect(getErrorMessage(notFound)).toBe('No existe la NC 99999')
   })
 
   it('un error interno de la API da el mensaje genérico', () => {
