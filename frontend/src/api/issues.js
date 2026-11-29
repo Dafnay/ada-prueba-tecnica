@@ -18,3 +18,9 @@ async function fetchPage(params, page) {
   const response = await http.get('/api/issues', { params: { ...params, size: PAGE_SIZE, page } })
   return response.data
 }
+
+// Una NC con su historial de estados.
+export async function fetchIssue(id) {
+  const response = await http.get(`/api/issues/${id}`)
+  return response.data
+}

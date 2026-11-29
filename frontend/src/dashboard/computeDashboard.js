@@ -12,7 +12,7 @@ function toUtcMs(value) {
   return Date.parse(value.length === 10 ? `${value}T00:00:00Z` : `${value}Z`)
 }
 
-function daysBetween(from, to) {
+export function daysBetween(from, to) {
   return (toUtcMs(to) - toUtcMs(from)) / DAY_MS
 }
 

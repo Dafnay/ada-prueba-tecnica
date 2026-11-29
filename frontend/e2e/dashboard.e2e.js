@@ -12,7 +12,7 @@ const KPI_LABELS = [
 ]
 
 const RAW_ENUMS =
-  /\b(OPEN|IN_PROGRESS|CLOSED|LOW|MEDIUM|HIGH|CRITICAL|COCINA|HABITACIONES|PISCINA|SEGURIDAD|LEGIONELLA|ALMACEN)\b/
+  /\b(OPEN|IN_PROGRESS|CLOSED|LOW|MEDIUM|HIGH|CRITICAL|COCINA|HABITACIONES|PISCINA|SEGURIDAD|LEGIONELLA|ALMACEN|COMPLETED|IN_REVIEW)\b/
 
 function kpiCard(page, label) {
   return page.locator('.kpi').filter({ has: page.getByText(label, { exact: true }) })
@@ -50,7 +50,7 @@ test('no se ven enums crudos', async ({ page }) => {
   expect(text).not.toMatch(RAW_ENUMS)
 })
 
-test('requiere atención enlaza al detalle', async ({ page }) => {
+test('requiere atención enlaza al detalle', async ({ page }, testInfo) => {
   await openDashboard(page)
 
   const attention = page.locator('.dashboard__attention')
@@ -58,20 +58,45 @@ test('requiere atención enlaza al detalle', async ({ page }) => {
   await expect(rows.first()).toBeVisible()
   await expect(attention.getByRole('button', { name: 'Página siguiente' })).toBeVisible()
 
+  // Con un filtro puesto, para comprobar que "Volver" lo conserva.
+  if (testInfo.project.name === 'mobile') {
+    await page.getByRole('button', { name: 'Filtros', exact: true }).click()
+  }
+  await page.getByRole('combobox', { name: 'Prioridad' }).click()
+  await page.getByRole('option', { name: 'Crítica' }).click()
+  await expect.poll(() => new URL(page.url()).searchParams.get('priority')).toBe('CRITICAL')
+  await expect(page.locator('section[aria-busy="true"]')).toHaveCount(0)
+
   const firstLink = rows.first().getByRole('link')
   const href = await firstLink.getAttribute('href')
+  const title = await firstLink.innerText()
   await firstLink.click()
 
-  const pathname = new URL(page.url()).pathname
-  expect(pathname).toMatch(/^\/issues\/\d+$/)
-  expect(pathname).toBe(href)
-  const id = pathname.split('/').pop()
-  await expect(page.getByRole('heading', { name: `NC ${id}` })).toBeVisible()
+  await expect.poll(() => new URL(page.url()).pathname).toBe(href)
+  expect(href).toMatch(/^\/issues\/\d+$/)
+  const id = href.split('/').pop()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
+  const token = await page.evaluate(() => localStorage.getItem('ada_token'))
+  const response = await page.request.get(`/api/issues/${id}`, {
+    headers: { Authorization: `Bearer ${token}` }
+  })
+  const issue = await response.json()
+  await expect(page.locator('section[aria-labelledby="history-title"] li')).toHaveCount(
+    issue.historial.length
+  )
+  const audits = await page.request.get(`/api/audits?hotelId=${issue.hotelId}&size=100`, {
+    headers: { Authorization: `Bearer ${token}` }
+  })
+  const audit = (await audits.json()).content.find((item) => item.id === issue.auditId)
+  await expect(page.locator('.issue__score')).toHaveText(`${audit.puntuacion} / 100`)
+  expect(await page.locator('main').innerText()).not.toMatch(RAW_ENUMS)
   await expectNoSeriousA11yViolations(page)
+  await expectNoHorizontalScroll(page)
 
   await page.getByRole('link', { name: 'Volver al cuadro de mando' }).click()
-  expect(new URL(page.url()).pathname).toBe('/')
-  await expect(page.getByRole('heading', { name: 'Cuadro de mando' })).toBeVisible()
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/')
+  expect(new URL(page.url()).searchParams.get('priority')).toBe('CRITICAL')
+  await expect(kpiCard(page, 'Pendientes')).toBeVisible()
 })
 
 test('requiere atención oculta hotel y sección solo en el móvil', async ({ page }, testInfo) => {

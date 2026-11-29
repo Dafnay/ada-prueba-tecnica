@@ -102,6 +102,17 @@ Arriba están los filtros: hotel, sección, prioridad y fechas de apertura ("Abi
 
 Para saltarte el paso 1: http://localhost:5173/?priority=CRITICAL
 
+## Detalle de una NC
+
+Desde la tabla "Requiere atención" del cuadro de mando, cada título abre su NC; también se llega con `http://localhost:5173/issues/{id}`.
+
+- **Cabecera.** El título, el estado, la prioridad y, si está vencida, los días de retraso.
+- **Datos.** La descripción, la sección, el responsable y las fechas de apertura, objetivo y cierre.
+- **Historial.** Una línea de tiempo con cada cambio de estado: de cuál a cuál, cuándo, quién lo hizo y su comentario.
+- **Hotel y auditoría de origen.** El hotel con su ciudad, y la auditoría con su puntuación, plantilla, fecha, auditor y estado.
+
+"Volver al cuadro de mando" devuelve al cuadro con los mismos filtros con los que se salió. Un identificador que no es un número o una NC que no existe se indican con un mensaje en la propia página.
+
 ## Tests y calidad
 
 Todos los comandos se lanzan desde la raíz del repo.

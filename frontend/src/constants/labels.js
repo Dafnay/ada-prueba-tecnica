@@ -22,6 +22,11 @@ export const SECTION_LABELS = {
   ALMACEN: 'Almacén'
 }
 
+export const AUDIT_STATUS_LABELS = {
+  COMPLETED: 'Completada',
+  IN_REVIEW: 'En revisión'
+}
+
 // De la más urgente a la menos.
 export const PRIORITY_ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
 
@@ -31,6 +36,14 @@ export const PRIORITY_SEVERITY = {
   HIGH: 'warn',
   MEDIUM: 'info',
   LOW: 'secondary'
+}
+
+// severity del Tag de PrimeVue para cada estado. Sin secondary, que en Aura no tiene fondo propio
+// sobre el gris de la página.
+export const STATUS_SEVERITY = {
+  OPEN: 'info',
+  IN_PROGRESS: 'info',
+  CLOSED: 'success'
 }
 
 export function label(map, value) {
