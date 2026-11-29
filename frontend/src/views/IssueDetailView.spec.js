@@ -4,10 +4,12 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import PrimeVue from 'primevue/config'
 import IssueDetailView from './IssueDetailView.vue'
+import { fetchAudit } from '../api/audits'
 import { fetchIssue } from '../api/issues'
 import { todayIso } from '../dashboard/loadDashboard'
 
 vi.mock('../api/issues', () => ({ fetchIssue: vi.fn(), fetchAllIssues: vi.fn() }))
+vi.mock('../api/audits', () => ({ fetchAudit: vi.fn() }))
 
 function daysBeforeToday(days) {
   const date = new Date(`${todayIso()}T00:00:00Z`)
@@ -86,6 +88,7 @@ describe('IssueDetailView', () => {
     localStorage.clear()
     setActivePinia(createPinia())
     fetchIssue.mockReset()
+    fetchAudit.mockReset()
   })
 
   it('pinta la NC con su hotel y su historial', async () => {
@@ -142,6 +145,17 @@ describe('IssueDetailView', () => {
     await flushPromises()
 
     expect(fetchIssue).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('h1').text()).toBe('Temperatura de agua fría por encima de 25 °C')
+  })
+
+  it('si falla la auditoría, el detalle sigue', async () => {
+    fetchIssue.mockResolvedValue(issue())
+    fetchAudit.mockRejectedValue({ code: 'ERR_NETWORK' })
+    const wrapper = await mountDetail('7')
+
+    const audit = wrapper.find('section[aria-labelledby="audit-title"]').text()
+    expect(audit).toContain('ADA Prevención de legionela')
+    expect(audit).toContain('No se pudieron cargar los datos de la auditoría')
     expect(wrapper.find('h1').text()).toBe('Temperatura de agua fría por encima de 25 °C')
   })
 })

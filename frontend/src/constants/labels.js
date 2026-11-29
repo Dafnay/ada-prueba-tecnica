@@ -22,6 +22,11 @@ export const SECTION_LABELS = {
   ALMACEN: 'Almacén'
 }
 
+export const AUDIT_STATUS_LABELS = {
+  COMPLETED: 'Completada',
+  IN_REVIEW: 'En revisión'
+}
+
 // De la más urgente a la menos.
 export const PRIORITY_ORDER = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
 

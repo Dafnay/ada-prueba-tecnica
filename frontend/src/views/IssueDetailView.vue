@@ -147,12 +147,45 @@
             >
               Auditoría de origen
             </h2>
-            <dl class="issue__fields issue__fields--single">
-              <div class="issue__field">
-                <dt>Plantilla</dt>
-                <dd>{{ nc.auditPlantilla }}</dd>
-              </div>
-            </dl>
+            <ProgressSpinner
+              v-if="auditLoading"
+              class="issue__audit-spinner"
+              aria-label="Cargando la auditoría"
+            />
+            <template v-else>
+              <p
+                v-if="audit"
+                class="issue__score"
+              >
+                {{ audit.puntuacion }}<span class="issue__score-max"> / 100</span>
+              </p>
+              <dl class="issue__fields issue__fields--single">
+                <div class="issue__field">
+                  <dt>Plantilla</dt>
+                  <dd>{{ audit ? audit.plantilla : nc.auditPlantilla }}</dd>
+                </div>
+                <template v-if="audit">
+                  <div class="issue__field">
+                    <dt>Fecha</dt>
+                    <dd>{{ formatDate(audit.fecha) }}</dd>
+                  </div>
+                  <div class="issue__field">
+                    <dt>Auditor</dt>
+                    <dd>{{ audit.auditor }}</dd>
+                  </div>
+                  <div class="issue__field">
+                    <dt>Estado</dt>
+                    <dd>{{ label(AUDIT_STATUS_LABELS, audit.estado) }}</dd>
+                  </div>
+                </template>
+              </dl>
+              <p
+                v-if="!audit"
+                class="issue__meta"
+              >
+                No se pudieron cargar los datos de la auditoría
+              </p>
+            </template>
           </section>
         </div>
       </div>
@@ -168,12 +201,14 @@ import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
 import Tag from 'primevue/tag'
 import Timeline from 'primevue/timeline'
+import { fetchAudit } from '../api/audits'
 import { getErrorMessage } from '../api/errors'
 import { fetchIssue } from '../api/issues'
 import { daysBetween } from '../dashboard/computeDashboard'
 import { formatDate, formatDateTime, plural } from '../dashboard/format'
 import { todayIso } from '../dashboard/loadDashboard'
 import {
+  AUDIT_STATUS_LABELS,
   PRIORITY_LABELS,
   PRIORITY_SEVERITY,
   SECTION_LABELS,
@@ -202,6 +237,21 @@ const backTo =
 const loading = ref(true)
 const error = ref(null)
 const nc = ref(null)
+const audit = ref(null)
+const auditLoading = ref(false)
+
+// La auditoría llega aparte: si falla, el resto del detalle se sigue viendo.
+async function loadAudit(issue) {
+  audit.value = null
+  auditLoading.value = true
+  try {
+    audit.value = await fetchAudit(issue.hotelId, issue.auditId)
+  } catch {
+    audit.value = null
+  } finally {
+    auditLoading.value = false
+  }
+}
 
 // Un id mal escrito o una NC que no existe no mejoran al repetir la petición: sin "Reintentar".
 async function load() {
@@ -215,6 +265,7 @@ async function load() {
   error.value = null
   try {
     nc.value = await fetchIssue(Number(props.id))
+    loadAudit(nc.value)
   } catch (loadError) {
     error.value = {
       message: getErrorMessage(loadError),
@@ -328,6 +379,20 @@ function transition(event) {
 }
 .issue__event {
   font-weight: 600;
+}
+.issue__score {
+  margin: 0;
+  font-size: var(--app-font-size-xl);
+  font-weight: 700;
+}
+.issue__score-max {
+  color: var(--p-text-muted-color);
+  font-size: var(--app-font-size-sm);
+  font-weight: 400;
+}
+.issue__audit-spinner {
+  width: var(--app-space-6);
+  height: var(--app-space-6);
 }
 .issue__meta {
   color: var(--p-text-muted-color);

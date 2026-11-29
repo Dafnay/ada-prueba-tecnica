@@ -12,7 +12,7 @@ const KPI_LABELS = [
 ]
 
 const RAW_ENUMS =
-  /\b(OPEN|IN_PROGRESS|CLOSED|LOW|MEDIUM|HIGH|CRITICAL|COCINA|HABITACIONES|PISCINA|SEGURIDAD|LEGIONELLA|ALMACEN)\b/
+  /\b(OPEN|IN_PROGRESS|CLOSED|LOW|MEDIUM|HIGH|CRITICAL|COCINA|HABITACIONES|PISCINA|SEGURIDAD|LEGIONELLA|ALMACEN|COMPLETED|IN_REVIEW)\b/
 
 function kpiCard(page, label) {
   return page.locator('.kpi').filter({ has: page.getByText(label, { exact: true }) })
@@ -84,6 +84,11 @@ test('requiere atención enlaza al detalle', async ({ page }, testInfo) => {
   await expect(page.locator('section[aria-labelledby="history-title"] li')).toHaveCount(
     issue.historial.length
   )
+  const audits = await page.request.get(`/api/audits?hotelId=${issue.hotelId}&size=100`, {
+    headers: { Authorization: `Bearer ${token}` }
+  })
+  const audit = (await audits.json()).content.find((item) => item.id === issue.auditId)
+  await expect(page.locator('.issue__score')).toHaveText(`${audit.puntuacion} / 100`)
   expect(await page.locator('main').innerText()).not.toMatch(RAW_ENUMS)
   await expectNoSeriousA11yViolations(page)
   await expectNoHorizontalScroll(page)
