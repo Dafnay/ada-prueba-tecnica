@@ -1,0 +1,24 @@
+/*
+ * Tokens de diseño propios (prefijo --app-). Los colores salen del preset de
+ * PrimeVue (src/theme/preset.js) como variables --p-*.
+ *
+ * Puntos de corte (diseño pensado primero para escritorio). Una media query no
+ * admite var(), así que solo se pueden usar estos valores, y stylelint
+ * (media-feature-name-value-allowed-list) rechaza cualquier otro:
+ *   - 48rem: tablet       @media (max-width: 47.99rem) → móvil
+ *   - 64rem: escritorio   @media (max-width: 63.99rem) → tablet y móvil
+ */
+:root {
+  --app-space-1: 0.25rem;
+  --app-space-2: 0.5rem;
+  --app-space-3: 0.75rem;
+  --app-space-4: 1rem;
+  --app-space-5: 1.5rem;
+  --app-space-6: 2rem;
+  --app-radius: 0.5rem;
+  --app-border-width: 1px;
+  --app-width-narrow: 26.25rem;
+  --app-font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --app-font-size-sm: 0.95rem;
+  --app-font-size-xl: 1.75rem;
+}
