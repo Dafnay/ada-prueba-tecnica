@@ -24,3 +24,9 @@ export async function fetchIssue(id) {
   const response = await http.get(`/api/issues/${id}`)
   return response.data
 }
+
+// Pasa la NC al estado indicado. Devuelve la NC ya actualizada, con la fila nueva del historial.
+export async function changeIssueStatus(id, status, comentario) {
+  const response = await http.patch(`/api/issues/${id}/status`, { status, comentario })
+  return response.data
+}

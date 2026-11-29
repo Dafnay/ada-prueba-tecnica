@@ -2,7 +2,13 @@ const CONNECTION_MESSAGE = 'No se puede conectar con el servidor. Inténtalo de 
 const GENERIC_MESSAGE = 'Ha ocurrido un error inesperado. Inténtalo de nuevo.'
 
 // Códigos de la API cuyo "message" está pensado para enseñarse al usuario.
-const USER_FACING_CODES = ['AUTH_INVALID_CREDENTIALS', 'RESOURCE_NOT_FOUND']
+const USER_FACING_CODES = [
+  'AUTH_INVALID_CREDENTIALS',
+  'RESOURCE_NOT_FOUND',
+  'INVALID_TRANSITION',
+  'STATUS_UNCHANGED',
+  'COMMENT_REQUIRED'
+]
 
 export function getErrorMessage(error) {
   const response = error?.response

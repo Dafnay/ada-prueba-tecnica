@@ -5,10 +5,14 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import PrimeVue from 'primevue/config'
 import IssueDetailView from './IssueDetailView.vue'
 import { fetchAudit } from '../api/audits'
-import { fetchIssue } from '../api/issues'
+import { changeIssueStatus, fetchIssue } from '../api/issues'
 import { todayIso } from '../dashboard/loadDashboard'
 
-vi.mock('../api/issues', () => ({ fetchIssue: vi.fn(), fetchAllIssues: vi.fn() }))
+vi.mock('../api/issues', () => ({
+  fetchIssue: vi.fn(),
+  fetchAllIssues: vi.fn(),
+  changeIssueStatus: vi.fn()
+}))
 vi.mock('../api/audits', () => ({ fetchAudit: vi.fn() }))
 
 function daysBeforeToday(days) {
@@ -73,14 +77,22 @@ async function mountDetail(id) {
   await router.isReady()
   const wrapper = mount(IssueDetailView, {
     props: { id },
-    global: { plugins: [router, [PrimeVue, { theme: 'none' }]] }
+    global: { plugins: [router, [PrimeVue, { theme: 'none' }]], stubs: { teleport: true } }
   })
   await flushPromises()
   return wrapper
 }
 
+function button(wrapper, text) {
+  return wrapper.findAll('button').find((candidate) => candidate.text() === text)
+}
+
 function retryButton(wrapper) {
-  return wrapper.findAll('button').find((button) => button.text() === 'Reintentar')
+  return button(wrapper, 'Reintentar')
+}
+
+function dialog(wrapper) {
+  return wrapper.find('[role="dialog"]')
 }
 
 describe('IssueDetailView', () => {
@@ -89,6 +101,7 @@ describe('IssueDetailView', () => {
     setActivePinia(createPinia())
     fetchIssue.mockReset()
     fetchAudit.mockReset()
+    changeIssueStatus.mockReset()
   })
 
   it('pinta la NC con su hotel y su historial', async () => {
@@ -157,5 +170,54 @@ describe('IssueDetailView', () => {
     expect(audit).toContain('ADA Prevención de legionela')
     expect(audit).toContain('No se pudieron cargar los datos de la auditoría')
     expect(wrapper.find('h1').text()).toBe('Temperatura de agua fría por encima de 25 °C')
+  })
+
+  it('cambia el estado y se refresca con la respuesta', async () => {
+    const current = issue()
+    fetchIssue.mockResolvedValue(current)
+    changeIssueStatus.mockResolvedValue(
+      issue({
+        estado: 'CLOSED',
+        closedAt: '2026-11-29T10:00:00',
+        overdue: false,
+        historial: [
+          ...current.historial,
+          {
+            id: 3,
+            fromStatus: 'IN_PROGRESS',
+            toStatus: 'CLOSED',
+            changedBy: 'eneko.irigoyen',
+            changedAt: '2026-11-29T10:00:00',
+            comentario: 'Hecho'
+          }
+        ]
+      })
+    )
+    const wrapper = await mountDetail('7')
+
+    await button(wrapper, 'Cerrar la NC').trigger('click')
+    await dialog(wrapper).find('textarea').setValue('Hecho')
+    await button(dialog(wrapper), 'Cerrar la NC').trigger('click')
+    await flushPromises()
+
+    expect(changeIssueStatus).toHaveBeenCalledWith(7, 'CLOSED', 'Hecho')
+    expect(wrapper.find('.issue__tags > *').text()).toBe('Cerrada')
+    expect(wrapper.find('section[aria-labelledby="history-title"]').findAll('li')).toHaveLength(3)
+    expect(button(wrapper, 'Reabrir la NC')).toBeDefined()
+    expect(dialog(wrapper).exists()).toBe(false)
+    expect(fetchAudit).toHaveBeenCalledTimes(1)
+  })
+
+  it('reabrir sin comentario no llama a la API', async () => {
+    fetchIssue.mockResolvedValue(issue({ estado: 'CLOSED', closedAt: '2026-03-20T10:00:00' }))
+    const wrapper = await mountDetail('7')
+
+    await button(wrapper, 'Reabrir la NC').trigger('click')
+    await button(dialog(wrapper), 'Reabrir la NC').trigger('click')
+    await flushPromises()
+
+    expect(changeIssueStatus).not.toHaveBeenCalled()
+    expect(dialog(wrapper).text()).toContain('Para reabrir hace falta un comentario')
+    expect(dialog(wrapper).find('textarea').attributes('aria-invalid')).toBe('true')
   })
 })
