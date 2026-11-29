@@ -57,75 +57,16 @@
           <Button
             v-if="NEXT_STATUS[nc.estado]"
             :label="STATUS_ACTION_LABELS[nc.estado]"
-            @click="openStatusDialog"
+            @click="dialogVisible = true"
           />
         </div>
       </header>
 
-      <Dialog
+      <IssueStatusDialog
         v-model:visible="dialogVisible"
-        :header="change?.action"
-        modal
-        :closable="false"
-        :close-on-escape="!saving"
-        :draggable="false"
-        class="issue-status-dialog"
-        @show="focusComment"
-      >
-        <div
-          v-if="change"
-          class="issue__form"
-        >
-          <p class="issue__meta">
-            Pasa de «{{ label(STATUS_LABELS, change.from) }}» a «{{ label(STATUS_LABELS, change.to) }}».
-            El cambio queda en el historial con tu usuario.
-          </p>
-          <div class="issue__comment">
-            <label for="status-comment">
-              Comentario<span v-if="!change.reopening"> (opcional)</span>
-            </label>
-            <Textarea
-              id="status-comment"
-              ref="commentInput"
-              v-model="comment"
-              rows="4"
-              maxlength="1000"
-              fluid
-              :placeholder="change.reopening ? 'Por qué se reabre' : 'Qué se ha hecho'"
-              :invalid="commentInvalid"
-              :aria-describedby="commentInvalid ? 'status-comment-error' : undefined"
-            />
-            <Message
-              v-if="commentInvalid"
-              id="status-comment-error"
-              severity="error"
-              size="small"
-              variant="simple"
-            >
-              Para reabrir hace falta un comentario
-            </Message>
-          </div>
-          <Message
-            v-if="saveError"
-            severity="error"
-          >
-            {{ saveError }}
-          </Message>
-          <div class="issue__actions">
-            <Button
-              label="Cancelar"
-              severity="secondary"
-              :disabled="saving"
-              @click="dialogVisible = false"
-            />
-            <Button
-              :label="change.action"
-              :loading="saving"
-              @click="confirmStatus"
-            />
-          </div>
-        </div>
-      </Dialog>
+        :issue="nc"
+        @changed="showUpdatedIssue"
+      />
 
       <div class="issue__body">
         <div class="issue__column">
@@ -209,56 +150,11 @@
             </dl>
           </section>
 
-          <section
-            class="issue__card"
-            aria-labelledby="audit-title"
-          >
-            <h2
-              id="audit-title"
-              class="issue__subtitle"
-            >
-              Auditoría de origen
-            </h2>
-            <ProgressSpinner
-              v-if="auditLoading"
-              class="issue__audit-spinner"
-              aria-label="Cargando la auditoría"
-            />
-            <template v-else>
-              <p
-                v-if="audit"
-                class="issue__score"
-              >
-                {{ audit.puntuacion }}<span class="issue__score-max"> / 100</span>
-              </p>
-              <dl class="issue__fields issue__fields--single">
-                <div class="issue__field">
-                  <dt>Plantilla</dt>
-                  <dd>{{ audit ? audit.plantilla : nc.auditPlantilla }}</dd>
-                </div>
-                <template v-if="audit">
-                  <div class="issue__field">
-                    <dt>Fecha</dt>
-                    <dd>{{ formatDate(audit.fecha) }}</dd>
-                  </div>
-                  <div class="issue__field">
-                    <dt>Auditor</dt>
-                    <dd>{{ audit.auditor }}</dd>
-                  </div>
-                  <div class="issue__field">
-                    <dt>Estado</dt>
-                    <dd>{{ label(AUDIT_STATUS_LABELS, audit.estado) }}</dd>
-                  </div>
-                </template>
-              </dl>
-              <p
-                v-if="!audit"
-                class="issue__meta"
-              >
-                No se pudieron cargar los datos de la auditoría
-              </p>
-            </template>
-          </section>
+          <IssueAuditCard
+            :hotel-id="nc.hotelId"
+            :audit-id="nc.auditId"
+            :plantilla="nc.auditPlantilla"
+          />
         </div>
       </div>
     </template>
@@ -266,22 +162,21 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
 import Tag from 'primevue/tag'
-import Textarea from 'primevue/textarea'
 import Timeline from 'primevue/timeline'
-import { fetchAudit } from '../api/audits'
 import { getErrorMessage } from '../api/errors'
-import { changeIssueStatus, fetchIssue } from '../api/issues'
+import { fetchIssue } from '../api/issues'
+import IssueAuditCard from '../components/IssueAuditCard.vue'
+import IssueStatusDialog from '../components/IssueStatusDialog.vue'
+import { useAsyncData } from '../composables/useAsyncData'
 import { daysBetween, formatDate, formatDateTime, plural } from '../dashboard/format'
 import { todayIso } from '../dashboard/loadDashboard'
 import {
-  AUDIT_STATUS_LABELS,
   NEXT_STATUS,
   PRIORITY_LABELS,
   PRIORITY_SEVERITY,
@@ -309,45 +204,27 @@ const backTo =
     ? previous
     : { name: 'home' }
 
-const loading = ref(true)
-const error = ref(null)
-const nc = ref(null)
-const audit = ref(null)
-const auditLoading = ref(false)
+const { data: nc, loading, error: loadError, reload } = useAsyncData(fetchIssue)
 
-// La auditoría llega aparte: si falla, el resto del detalle se sigue viendo.
-async function loadAudit(issue) {
-  audit.value = null
-  auditLoading.value = true
-  try {
-    audit.value = await fetchAudit(issue.hotelId, issue.auditId)
-  } catch {
-    audit.value = null
-  } finally {
-    auditLoading.value = false
-  }
-}
+const invalidId = computed(() => !VALID_ID.test(props.id))
 
 // Un id mal escrito o una NC que no existe no mejoran al repetir la petición: sin "Reintentar".
-async function load() {
-  nc.value = null
-  if (!VALID_ID.test(props.id)) {
-    error.value = { message: INVALID_ID_MESSAGE, retry: false }
-    loading.value = false
-    return
+const error = computed(() => {
+  if (invalidId.value) {
+    return { message: INVALID_ID_MESSAGE, retry: false }
   }
-  loading.value = true
-  error.value = null
-  try {
-    nc.value = await fetchIssue(Number(props.id))
-    loadAudit(nc.value)
-  } catch (loadError) {
-    error.value = {
-      message: getErrorMessage(loadError),
-      retry: loadError?.response?.status !== NOT_FOUND
-    }
-  } finally {
-    loading.value = false
+  if (!loadError.value) {
+    return null
+  }
+  return {
+    message: getErrorMessage(loadError.value),
+    retry: loadError.value?.response?.status !== NOT_FOUND
+  }
+})
+
+function load() {
+  if (!invalidId.value) {
+    reload(Number(props.id))
   }
 }
 
@@ -365,50 +242,10 @@ const fields = computed(() => [
 ])
 
 const dialogVisible = ref(false)
-const change = ref(null)
-const comment = ref('')
-const commentMissing = ref(false)
-const saving = ref(false)
-const saveError = ref(null)
 
-const commentInput = ref(null)
-
-const commentInvalid = computed(() => commentMissing.value && !comment.value.trim())
-
-// El cambio se fija al abrir el diálogo: así su título no cambia mientras se cierra.
-function openStatusDialog() {
-  const from = nc.value.estado
-  const to = NEXT_STATUS[from]
-  change.value = { from, to, action: STATUS_ACTION_LABELS[from], reopening: to === 'OPEN' }
-  comment.value = ''
-  commentMissing.value = false
-  saveError.value = null
-  dialogVisible.value = true
-}
-
-// Al abrirse, el foco va al comentario, el primer campo del diálogo.
-async function focusComment() {
-  await nextTick()
-  commentInput.value?.$el.focus()
-}
-
-// La respuesta trae la NC ya actualizada, con su historial: no hace falta volver a pedirla.
-async function confirmStatus() {
-  const comentario = comment.value.trim()
-  if (change.value.reopening && !comentario) {
-    commentMissing.value = true
-    return
-  }
-  saving.value = true
-  saveError.value = null
-  try {
-    nc.value = await changeIssueStatus(nc.value.id, change.value.to, comentario || null)
-    dialogVisible.value = false
-  } catch (changeError) {
-    saveError.value = getErrorMessage(changeError)
-  } finally {
-    saving.value = false
-  }
+// El PATCH devuelve la NC ya actualizada, con su historial: se pinta sin volver a pedirla.
+function showUpdatedIssue(updated) {
+  nc.value = updated
 }
 
 function transition(event) {
@@ -509,37 +346,9 @@ function transition(event) {
 .issue__event {
   font-weight: 600;
 }
-.issue__score {
-  margin: 0;
-  font-size: var(--app-font-size-xl);
-  font-weight: 700;
-}
-.issue__score-max {
-  color: var(--p-text-muted-color);
-  font-size: var(--app-font-size-sm);
-  font-weight: 400;
-}
-.issue__audit-spinner {
-  width: var(--app-space-6);
-  height: var(--app-space-6);
-}
 .issue__meta {
   color: var(--p-text-muted-color);
   font-size: var(--app-font-size-sm);
-}
-.issue__form,
-.issue__comment {
-  display: grid;
-  gap: var(--app-space-2);
-}
-.issue__form {
-  gap: var(--app-space-4);
-}
-.issue__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--app-space-2);
-  justify-content: flex-end;
 }
 /* La línea de tiempo va pegada a la izquierda: sin la columna opuesta, que PrimeVue reserva vacía. */
 .issue__timeline :deep(.p-timeline-event-opposite) {
@@ -563,13 +372,5 @@ function transition(event) {
   .issue__body {
     grid-template-columns: minmax(0, 3fr) minmax(0, 1.3fr);
   }
-}
-</style>
-
-<!-- El diálogo se pinta al final del <body>, fuera del alcance de los estilos scoped. -->
-<style>
-.issue-status-dialog {
-  max-width: var(--app-width-narrow);
-  margin: var(--app-space-4);
 }
 </style>

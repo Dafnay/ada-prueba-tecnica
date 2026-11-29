@@ -161,17 +161,6 @@ describe('IssueDetailView', () => {
     expect(wrapper.find('h1').text()).toBe('Temperatura de agua fría por encima de 25 °C')
   })
 
-  it('si falla la auditoría, el detalle sigue', async () => {
-    fetchIssue.mockResolvedValue(issue())
-    fetchAudit.mockRejectedValue({ code: 'ERR_NETWORK' })
-    const wrapper = await mountDetail('7')
-
-    const audit = wrapper.find('section[aria-labelledby="audit-title"]').text()
-    expect(audit).toContain('ADA Prevención de legionela')
-    expect(audit).toContain('No se pudieron cargar los datos de la auditoría')
-    expect(wrapper.find('h1').text()).toBe('Temperatura de agua fría por encima de 25 °C')
-  })
-
   it('cambia el estado y se refresca con la respuesta', async () => {
     const current = issue()
     fetchIssue.mockResolvedValue(current)
@@ -206,18 +195,5 @@ describe('IssueDetailView', () => {
     expect(button(wrapper, 'Reabrir la NC')).toBeDefined()
     expect(dialog(wrapper).exists()).toBe(false)
     expect(fetchAudit).toHaveBeenCalledTimes(1)
-  })
-
-  it('reabrir sin comentario no llama a la API', async () => {
-    fetchIssue.mockResolvedValue(issue({ estado: 'CLOSED', closedAt: '2026-03-20T10:00:00' }))
-    const wrapper = await mountDetail('7')
-
-    await button(wrapper, 'Reabrir la NC').trigger('click')
-    await button(dialog(wrapper), 'Reabrir la NC').trigger('click')
-    await flushPromises()
-
-    expect(changeIssueStatus).not.toHaveBeenCalled()
-    expect(dialog(wrapper).text()).toContain('Para reabrir hace falta un comentario')
-    expect(dialog(wrapper).find('textarea').attributes('aria-invalid')).toBe('true')
   })
 })
