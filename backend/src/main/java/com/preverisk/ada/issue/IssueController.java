@@ -35,10 +35,13 @@ public class IssueController {
 
     private final IssueRepository issueRepository;
     private final IssueStatusService issueStatusService;
+    private final IssueAggregatesService issueAggregatesService;
 
-    public IssueController(IssueRepository issueRepository, IssueStatusService issueStatusService) {
+    public IssueController(IssueRepository issueRepository, IssueStatusService issueStatusService,
+                           IssueAggregatesService issueAggregatesService) {
         this.issueRepository = issueRepository;
         this.issueStatusService = issueStatusService;
+        this.issueAggregatesService = issueAggregatesService;
     }
 
     @GetMapping
@@ -62,6 +65,32 @@ public class IssueController {
         var page = issueRepository.findAll(spec, paging);
         LocalDate today = LocalDate.now();
         return PageResponse.from(page.map(issue -> IssueListResponse.from(issue, today)));
+    }
+
+    @GetMapping("/aggregates")
+    @Operation(
+            summary = "Cifras del cuadro de mando, calculadas en la base de datos",
+            description = "Pendientes (abiertas y en curso), vencidas, críticas y altas pendientes, las que "
+                    + "vencen en los próximos 7 días, cerradas, tasa de cierre en plazo y días medios hasta el "
+                    + "cierre, más las pendientes y vencidas por responsable, sección, hotel y prioridad. "
+                    + "Acepta los mismos filtros que el listado: priority, hotelId, section y from/to sobre "
+                    + "openedAt (yyyy-MM-dd, ambos incluidos). referenceDate es la fecha del servidor con la "
+                    + "que se calcula."
+    )
+    @ApiResponse(responseCode = "200", description = "Cifras y desgloses con los filtros aplicados")
+    @ApiResponse(responseCode = "400", description = "BAD_REQUEST: un filtro con un valor no válido",
+            content = @Content(schema = @Schema(implementation = ApiError.class)))
+    @ApiResponse(responseCode = "401", description = "UNAUTHORIZED: sin token o con el token caducado",
+            content = @Content(schema = @Schema(implementation = ApiError.class)))
+    public IssueAggregatesResponse aggregates(
+            @RequestParam(required = false) IssuePriority priority,
+            @RequestParam(required = false) Long hotelId,
+            @RequestParam(required = false) IssueSection section,
+            @RequestParam(required = false) LocalDate from,
+            @RequestParam(required = false) LocalDate to
+    ) {
+        var filter = new IssueFilter(null, priority, hotelId, section, null, from, to, null);
+        return issueAggregatesService.aggregate(filter);
     }
 
     @GetMapping("/{id}")
