@@ -92,6 +92,10 @@ Arriba están los filtros: hotel, sección, prioridad y fechas de apertura ("Abi
 - **Requiere atención.** Las NC vencidas, de la prioridad más alta a la más baja y, dentro de cada una, de más a menos días de retraso, para empezar por lo más urgente. En el móvil la tabla muestra el título, la prioridad y el retraso.
 - **Desglose de pendientes.** Cuatro pestañas (responsable, sección, hotel y prioridad) con las vencidas, las que van en plazo y el total de cada una. La pestaña "Responsable" es la vista del equipo: quién acumula trabajo y retraso. Cada fila lleva una barra para comparar de un vistazo, dibujada con CSS: las cifras siguen siendo texto, que se puede leer, copiar y oír con un lector de pantalla.
 
+### De dónde salen los datos
+
+Las cifras clave y el desglose los calcula la base de datos con el [endpoint de agregados](#agregados-api), con los filtros puestos. "Requiere atención" es el listado de NC (`GET /api/issues`) con `overdue=true`, ordenado por la API por prioridad y fecha objetivo. Así el navegador nunca descarga todas las NC: solo las cifras ya calculadas y las vencidas. Las cifras se calculan con la fecha del servidor, la misma con la que la API marca una NC como vencida.
+
 ### Una pregunta de ejemplo
 
 **¿Qué hotel acumula más NC críticas vencidas, y cuáles son?**
@@ -210,11 +214,13 @@ Content-Type: application/json
 | --- | --- |
 | `POST` | `/api/auth/login` |
 | `GET` | `/api/issues` (`page`, `size`, `sort`, `status`, `priority`, `hotelId`, `section`, `overdue`, `from`, `to`, `q`) |
+| `GET` | `/api/issues/aggregates` (`priority`, `hotelId`, `section`, `from`, `to`): ver [Agregados (API)](#agregados-api) |
 | `GET` | `/api/issues/{id}` |
+| `PATCH` | `/api/issues/{id}/status`: ver [Cambio de estado (API)](#cambio-de-estado-api) |
 | `GET` | `/api/hotels` |
 | `GET` | `/api/audits` |
 
-Plus opcional (ver enunciado): un endpoint de agregados para el cuadro de mando y `PATCH /api/issues/{id}/status`. El front se puede completar entero con la API ya implementada.
+Todos los endpoints están documentados en Swagger: http://localhost:8080/swagger-ui.html.
 
 ## Cambio de estado (API)
 
@@ -240,3 +246,37 @@ Plus opcional (ver enunciado): un endpoint de agregados para el cuadro de mando 
 | 409 | `STATUS_UNCHANGED` | La NC ya está en ese estado |
 
 Está documentado en Swagger: http://localhost:8080/swagger-ui.html.
+
+## Agregados (API)
+
+`GET /api/issues/aggregates`, con el token en `Authorization: Bearer <token>`. Devuelve, calculado en la base de datos con `COUNT`, `SUM` y `AVG` agrupados, lo que muestra el cuadro de mando.
+
+- **Filtros**, todos opcionales y con el mismo significado que en `GET /api/issues`: `priority`, `hotelId`, `section`, y `from` y `to` (`yyyy-MM-dd`, sobre la fecha de apertura, ambos incluidos).
+- **`referenceDate`**: la fecha del servidor con la que se calcula.
+- **`kpis`**:
+
+| Campo | Qué cuenta |
+| --- | --- |
+| `pending`, `open`, `inProgress` | Pendientes (abiertas y en curso), abiertas y en curso |
+| `overdue` | Pendientes con la fecha objetivo anterior a hoy |
+| `criticalOrHighPending` | Pendientes de prioridad crítica o alta |
+| `dueSoon` | Pendientes con la fecha objetivo entre hoy y dentro de 6 días |
+| `closed` | Cerradas |
+| `closedOnTimeRate` | Parte de las cerradas el mismo día de su fecha objetivo o antes, de 0 a 1 (`null` sin cerradas) |
+| `avgDaysToClose` | Días medios entre la apertura y el cierre de las cerradas, con decimales (`null` sin cerradas) |
+
+- **Desgloses**: `byResponsable`, `bySection`, `byHotel` (con `hotelId` y `hotelNombre`) y `byPriority`. Cada fila trae `total` (pendientes) y `overdue` (vencidas), y solo aparecen los grupos con alguna pendiente.
+
+```json
+{
+  "referenceDate": "2026-11-29",
+  "kpis": { "pending": 145, "open": 80, "inProgress": 65, "overdue": 68, "criticalOrHighPending": 65,
+            "dueSoon": 13, "closed": 255, "closedOnTimeRate": 0.745, "avgDaysToClose": 14.38 },
+  "byResponsable": [{ "responsable": "Ainara Torralba", "total": 12, "overdue": 10 }],
+  "bySection": [{ "seccion": "COCINA", "total": 13, "overdue": 8 }],
+  "byHotel": [{ "hotelId": 4, "hotelNombre": "Hotel Yeso y Jaramago", "total": 22, "overdue": 10 }],
+  "byPriority": [{ "prioridad": "CRITICAL", "total": 23, "overdue": 9 }]
+}
+```
+
+Un filtro con un valor no válido da 400 `BAD_REQUEST`, y sin token, 401 `UNAUTHORIZED`.

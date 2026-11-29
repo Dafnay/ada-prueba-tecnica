@@ -20,8 +20,11 @@ describe('fetchAllIssues', () => {
 
     expect(issues.map((issue) => issue.id)).toEqual([1, 2, 3])
     expect(http.get).toHaveBeenCalledTimes(1)
+    // indexes: null hace que un array viaje como parámetro repetido (sort=a&sort=b), que es lo
+    // que entiende Spring; sin él, axios lo envía como sort[]=a y Spring lo ignora.
     expect(http.get).toHaveBeenCalledWith('/api/issues', {
-      params: { section: 'COCINA', hotelId: 3, size: 500, page: 0 }
+      params: { section: 'COCINA', hotelId: 3, size: 500, page: 0 },
+      paramsSerializer: { indexes: null }
     })
   })
 

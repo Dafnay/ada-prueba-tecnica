@@ -278,8 +278,7 @@ import Timeline from 'primevue/timeline'
 import { fetchAudit } from '../api/audits'
 import { getErrorMessage } from '../api/errors'
 import { changeIssueStatus, fetchIssue } from '../api/issues'
-import { daysBetween } from '../dashboard/computeDashboard'
-import { formatDate, formatDateTime, plural } from '../dashboard/format'
+import { daysBetween, formatDate, formatDateTime, plural } from '../dashboard/format'
 import { todayIso } from '../dashboard/loadDashboard'
 import {
   AUDIT_STATUS_LABELS,

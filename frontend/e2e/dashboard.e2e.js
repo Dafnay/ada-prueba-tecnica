@@ -25,6 +25,17 @@ async function openDashboard(page) {
 }
 
 test('el cuadro de mando muestra las cifras clave', async ({ page }) => {
+  // Antes de entrar: la carga del cuadro de mando empieza con el login.
+  const listRequests = []
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (url.pathname === '/api/issues') {
+      listRequests.push(url)
+    }
+  })
+  const aggregatesResponse = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === '/api/issues/aggregates'
+  )
   await openDashboard(page)
 
   for (const label of KPI_LABELS) {
@@ -35,6 +46,13 @@ test('el cuadro de mando muestra las cifras clave', async ({ page }) => {
   const detail = await kpiCard(page, 'Pendientes').locator('.kpi__detail').innerText()
   const [, open, inProgress] = detail.match(/^(\d+) abiertas? · (\d+) en curso$/)
   expect(pending).toBe(Number(open) + Number(inProgress))
+  // Las cifras son las que calcula la API, y del listado solo se piden las vencidas.
+  const { kpis } = await (await aggregatesResponse).json()
+  expect(pending).toBe(kpis.pending)
+  expect(listRequests.length).toBeGreaterThan(0)
+  for (const url of listRequests) {
+    expect(url.searchParams.get('overdue')).toBe('true')
+  }
   await expect(page.locator('section[aria-busy="true"]')).toHaveCount(0)
   await expectNoSeriousA11yViolations(page)
   await expectNoHorizontalScroll(page)
