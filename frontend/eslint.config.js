@@ -26,6 +26,13 @@ export default [
     }
   },
   {
+    // Un bloque que crece por encima de esto pide sacar un composable o un componente.
+    files: ['**/*.vue'],
+    rules: {
+      'vue/max-lines-per-block': ['error', { script: 150, template: 200, style: 150, skipBlankLines: true }]
+    }
+  },
+  {
     files: ['*.config.js', 'e2e/**/*.js'],
     languageOptions: {
       globals: { ...globals.node }
