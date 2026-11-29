@@ -1,8 +1,13 @@
 # Prueba técnica ADA: gestión de NC
 
-Mini-plataforma de no conformidades (NC) de auditorías hoteleras. Material de prueba técnica para un perfil front (Vue 3). El back (Spring Boot) es plus opcional.
+Mini-plataforma de no conformidades (NC) de auditorías hoteleras: una NC es un hallazgo de una auditoría que hay que resolver antes de una fecha objetivo. La aplicación permite entrar con un usuario demo, ver en un cuadro de mando cómo va el trabajo del equipo y qué requiere atención, y consultar cada NC con su historial.
 
-Contexto, alcance, tiempos y criterios de entrega: [ENUNCIADO.md](./ENUNCIADO.md).
+- **Front** (Vue 3, Vite, Pinia, PrimeVue 4, vue-router y axios): login, cuadro de mando y detalle de una NC.
+- **Back** (Spring Boot 3.3, Java 22, H2 y JWT): la API recibida, más los dos plus del enunciado: el [cambio de estado de una NC](#cambio-de-estado-api) y el [endpoint de agregados](#agregados-api) que usa el cuadro de mando.
+
+Enunciado de la prueba: [ENUNCIADO.md](./ENUNCIADO.md).
+
+**En este README:** [Cómo arrancar](#cómo-arrancar) · [Cómo probarlo](#cómo-probarlo) · [Cuadro de mando](#cuadro-de-mando) · [Detalle de una NC](#detalle-de-una-nc) · [Decisiones de diseño](#decisiones-de-diseño) · [Tests y calidad](#tests-y-calidad) · [Usuarios demo](#usuarios-demo) · [Qué mejoraría con más tiempo](#qué-mejoraría-con-más-tiempo) · [API](#api-ya-implementada)
 
 Los datos del seed son 100 % ficticios. No hay clientes, hoteles ni auditorías reales de Preverisk/ADA.
 
@@ -78,6 +83,14 @@ Si dejas un campo vacío, el formulario te dice cuál falta sin llamar a la API.
 
 Las pantallas de la app exigen sesión: si abres cualquiera sin haber entrado, te lleva al login y, al entrar, vuelve a la que querías abrir. La cabecera muestra tu nombre y el botón **Cerrar sesión**, arriba a la derecha. En móvil todo cabe en una línea: el nombre se cambia por un círculo con tus iniciales (los lectores de pantalla siguen leyendo el nombre completo) y el botón se queda en su icono.
 
+## Cómo probarlo
+
+1. Levanta la API y el front, como se explica en [Cómo arrancar](#cómo-arrancar).
+2. Entra en http://localhost:5173 con un [usuario demo](#usuarios-demo), por ejemplo `eneko.irigoyen` / `password`.
+3. Responde la [pregunta de ejemplo](#una-pregunta-de-ejemplo) del cuadro de mando.
+4. Abre una NC desde "Requiere atención" y cambia su estado con el botón junto a sus etiquetas: el historial muestra el cambio con tu usuario.
+5. Lanza las suites, como se explica en [Tests y calidad](#tests-y-calidad).
+
 ## Cuadro de mando
 
 ### Cómo consultarlo
@@ -94,7 +107,7 @@ Arriba están los filtros: hotel, sección, prioridad y fechas de apertura ("Abi
 
 ### De dónde salen los datos
 
-Las cifras clave y el desglose los calcula la base de datos con el [endpoint de agregados](#agregados-api), con los filtros puestos. "Requiere atención" es el listado de NC (`GET /api/issues`) con `overdue=true`, ordenado por la API por prioridad y fecha objetivo. Así el navegador nunca descarga todas las NC: solo las cifras ya calculadas y las vencidas. Las cifras se calculan con la fecha del servidor, la misma con la que la API marca una NC como vencida.
+Las cifras clave y el desglose los calcula la base de datos con el [endpoint de agregados](#agregados-api), con los filtros puestos. "Requiere atención" es el listado de NC (`GET /api/issues`) con `overdue=true`, ordenado por la API por prioridad y fecha objetivo. Así el navegador nunca descarga todas las NC: solo las cifras ya calculadas y las vencidas. Las cifras se calculan con la fecha del servidor, la misma con la que la API marca una NC como vencida; los días de retraso de cada NC, con la del navegador.
 
 ### Una pregunta de ejemplo
 
@@ -117,6 +130,30 @@ Desde la tabla "Requiere atención" del cuadro de mando, cada título abre su NC
 - **Cambio de estado.** El botón junto a las etiquetas lleva al siguiente estado del ciclo: "Pasar a en curso" en una abierta, "Cerrar la NC" en una en curso y "Reabrir la NC" en una cerrada. Abre un diálogo con un comentario, opcional salvo al reabrir; al confirmar, la cabecera, los datos y el historial se actualizan, y el cambio queda en el historial con el usuario de la sesión.
 
 "Volver al cuadro de mando" devuelve al cuadro con los mismos filtros con los que se salió. Un identificador que no es un número o una NC que no existe se indican con un mensaje en la propia página.
+
+## Decisiones de diseño
+
+Las del cuadro de mando están en su [apartado](#qué-muestra-y-por-qué).
+
+- **Organización del front.** Cada carpeta de `frontend/src` tiene una responsabilidad:
+  - `api/`: axios con el token en cada petición, y una función por endpoint;
+  - `auth/`: ante un 401 de sesión caducada, borra la sesión y lleva al login;
+  - `stores/`: la sesión, en Pinia;
+  - `router/`: las rutas exigen sesión y, al entrar, vuelven a la página que se pidió;
+  - `dashboard/`: la carga, los filtros y el formato del cuadro de mando;
+  - `constants/labels.js`: el texto en español de cada valor de la API (`OPEN` → "Abierta"), así ningún enum llega a la pantalla;
+  - `views/`, `components/` y `layouts/`: las pantallas, sus piezas y la cabecera.
+- **Pensado para escritorio, usable en el móvil.** El cuadro de mando se diseña para pantalla grande, pero todas las pantallas se usan desde 360 px de ancho sin scroll horizontal. Hay dos puntos de corte, 48rem y 64rem: en el móvil los filtros se pliegan y "Requiere atención" muestra menos columnas.
+- **Design system.** Los colores salen del preset de PrimeVue (`theme/`), y los espaciados, radios, anchos y tipografías son tokens propios (`styles/tokens.css`). stylelint rechaza cualquier valor suelto, así que el aspecto se cambia en un único sitio.
+- **Accesibilidad.** ESLint aplica las reglas de accesibilidad de Vue, y los e2e pasan axe (WCAG 2.1 AA) en cada pantalla, en escritorio y en móvil.
+- **Fechas.** La API las da sin zona horaria, y el front las escribe tal como llegan. Una NC vencida es la que la API marca con `overdue`, para que el front y la API no discrepen.
+- **Back.** Las reglas del cambio de estado viven en `IssueStatusService`, y las consultas de agregados en `IssueAggregatesService`, que filtra con el mismo código que el listado. Los dos se prueban con MockMvc a través de su endpoint, con la seguridad y la base de datos incluidas.
+- **Tests.** Se prueba lo crítico, y cada nivel prueba lo suyo:
+  - Vitest, la lógica y los componentes con datos simulados;
+  - MockMvc, el back sobre H2 con las migraciones y el seed;
+  - Playwright, los recorridos completos contra la API real.
+- **Stack.** JavaScript y PrimeVue 4, como el material recibido.
+- **Git.** Cada funcionalidad (login, cuadro de mando, detalle, cambio de estado y agregados) se desarrolló en su propia rama y entró en `develop` con un commit de merge, así la historia muestra cada una como un bloque. Dentro de cada rama, cada commit es un paso completo con todos los tests pasando. La entrega pasa de `develop` a `main` por la rama `release/1.0.0`, con la etiqueta `v1.0.0`.
 
 ## Tests y calidad
 
@@ -191,6 +228,47 @@ Usa siempre los scripts de npm y no `npx playwright test`: los scripts fijan `PL
 
 `.github/workflows/ci.yml` pasa los tests del backend (JDK 22) y los tests, el lint y el lint de estilos del frontend (Node 22) en cada push y pull request.
 
+### Tests añadidos
+
+En total: 39 tests en el back, 73 en el front y 14 e2e, que corren en escritorio y en móvil (la comprobación del scroll horizontal, solo en móvil).
+
+**Backend** (`backend/src/test/java/com/preverisk/ada/issue/`). Los otros 32 tests del back, en `AuditControllerTest`, `AuthControllerTest`, `GlobalExceptionHandlerTest`, `HotelControllerTest`, `IssueControllerTest` e `IssueRepositoryTest`, venían con el material recibido.
+
+| Fichero | Qué comprueba |
+| --- | --- |
+| `IssueStatusControllerTest` | El ciclo completo de estados con su historial y `closedAt`; la transición no válida, el mismo estado y reabrir sin comentario; una NC que no existe, un cuerpo sin `status`, sin token y con un token caducado |
+| `IssueAggregatesControllerTest` | Que cada cifra y cada desglose de los agregados coinciden con el mismo cálculo hecho sobre las NC del seed, sin filtros, con filtros y sin ninguna NC |
+
+**Frontend, unitarios** (`frontend/src`, cada uno junto al fichero que prueba)
+
+| Fichero | Qué comprueba |
+| --- | --- |
+| `app.spec.js` | Que la app registra el manejador del 401 |
+| `api/errors.spec.js` | El mensaje que se enseña según el error: sin conexión, códigos para el usuario y error interno |
+| `api/http.spec.js` | El token en cada petición, y que solo el 401 de sesión caducada avisa (el del login no) |
+| `api/issues.spec.js` | La carga del listado por páginas, con los filtros y los parámetros repetidos |
+| `auth/unauthorized.spec.js` | Que un 401 de sesión caducada borra la sesión y lleva al login, volviendo luego a la misma página |
+| `components/BreakdownTable.spec.js` | La tabla del desglose: una fila por grupo con su barra, y el mensaje sin datos |
+| `dashboard/filters.spec.js` | Que los filtros de la URL solo dejan pasar valores válidos, de ida y de vuelta |
+| `dashboard/format.spec.js` | Números, porcentajes, plurales y fechas en español |
+| `dashboard/loadDashboard.spec.js` | Cómo se combinan los agregados y las vencidas en lo que pinta el cuadro de mando, y la fecha local |
+| `layouts/AppLayout.spec.js` | Que cerrar sesión la borra y lleva al login |
+| `layouts/initials.spec.js` | Las iniciales de la cabecera en el móvil |
+| `router/redirect.spec.js` | Que la vuelta tras el login solo acepta rutas internas |
+| `router/router.spec.js` | Las rutas protegidas y el aviso de sesión caducada |
+| `stores/auth.spec.js` | La sesión: cómo se guarda, se recupera y se descarta cuando caduca |
+| `views/DashboardView.spec.js` | El cuadro de mando: cifras, carga, errores con reintento, paginación de "Requiere atención" y filtros desde la URL |
+| `views/IssueDetailView.spec.js` | El detalle: datos e historial, errores, fallo de la auditoría y cambio de estado |
+| `views/LoginView.spec.js` | El login: envío, validación, errores accesibles, vuelta a la página pedida y aviso de sesión caducada |
+
+**End-to-end** (`frontend/e2e`)
+
+| Fichero | Qué comprueba |
+| --- | --- |
+| `login.e2e.js` | Entrar, recargar sin perder la sesión, cerrar sesión, sesión caducada y credenciales incorrectas |
+| `dashboard.e2e.js` | Las cifras del cuadro de mando frente a la API, sin enums crudos, la tabla en el móvil, el desglose, la pregunta de ejemplo, el paso al detalle y el cambio de estado completo |
+| `guards.e2e.js` | Que las comprobaciones de scroll horizontal y de accesibilidad detectan un fallo de verdad |
+
 ## Usuarios demo
 
 Contraseña de todos: `password`
@@ -207,6 +285,13 @@ Content-Type: application/json
 
 {"username":"idoia.cebrian","password":"password"}
 ```
+
+## Qué mejoraría con más tiempo
+
+- **Evolución mensual en el cuadro de mando.** NC abiertas y cerradas por mes, como un desglose más del endpoint de agregados, agrupando por mes, y un gráfico de barras.
+- **Vista por persona.** Pulsar un responsable en el desglose y ver sus NC con el retraso de cada una. Haría falta un filtro `responsable` en `GET /api/issues`, añadido como los demás filtros, y la vista en el front.
+- **Storybook.** Extraer como componentes las tarjetas de cifras y el diálogo de cambio de estado, que hoy forman parte de sus pantallas, y ver cada componente aislado (también la tabla del desglose) en todos sus estados, con la comprobación de accesibilidad.
+- **Los e2e en la integración continua.** Un job más en `ci.yml` que levante la API con `docker compose`, espere a que responda, instale Chromium y lance las pruebas.
 
 ## API ya implementada
 
