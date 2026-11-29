@@ -28,13 +28,13 @@
       class="dashboard__error"
     >
       <Message severity="error">
-        {{ getErrorMessage(error) }}
+        {{ error }}
       </Message>
       <Button
         label="Reintentar"
         icon="pi pi-refresh"
         severity="secondary"
-        @click="reload(filters)"
+        @click="reload()"
       />
     </div>
 
@@ -94,27 +94,13 @@ import TabList from 'primevue/tablist'
 import TabPanel from 'primevue/tabpanel'
 import TabPanels from 'primevue/tabpanels'
 import Tabs from 'primevue/tabs'
-import { getErrorMessage } from '../api/errors'
 import BreakdownTable from '../components/BreakdownTable.vue'
 import DashboardAttentionTable from '../components/DashboardAttentionTable.vue'
 import DashboardFilters from '../components/DashboardFilters.vue'
 import DashboardKpiCards from '../components/DashboardKpiCards.vue'
-import { useAsyncData } from '../composables/useAsyncData'
-import { useRouteFilters } from '../composables/useRouteFilters'
-import { loadDashboard } from '../dashboard/loadDashboard'
-import { filtersFromQuery, queryFromFilters } from '../dashboard/filters'
+import { useDashboard } from '../composables/useDashboard'
 
-const { data, loading, error, reload } = useAsyncData(loadDashboard)
-
-const { filters, setFilter, clearFilters } = useRouteFilters({
-  parse: filtersFromQuery,
-  serialize: queryFromFilters,
-  onChange: reload
-})
-
-// Hasta que llega la primera respuesta la pantalla está cargando, también mientras se limpia una
-// URL con filtros no válidos.
-const busy = computed(() => loading.value || (!data.value && !error.value))
+const { data, busy, error, filters, setFilter, clearFilters, reload } = useDashboard()
 
 const breakdown = computed(() => [
   { value: 'responsable', heading: 'Responsable', items: data.value.byResponsable },

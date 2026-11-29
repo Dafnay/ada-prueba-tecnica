@@ -28,7 +28,7 @@
         label="Reintentar"
         icon="pi pi-refresh"
         severity="secondary"
-        @click="load"
+        @click="reload()"
       />
     </div>
 
@@ -162,18 +162,16 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
 import Tag from 'primevue/tag'
 import Timeline from 'primevue/timeline'
-import { getErrorMessage } from '../api/errors'
-import { fetchIssue } from '../api/issues'
 import IssueAuditCard from '../components/IssueAuditCard.vue'
 import IssueStatusDialog from '../components/IssueStatusDialog.vue'
-import { useAsyncData } from '../composables/useAsyncData'
+import { useIssue } from '../composables/useIssue'
 import { daysBetween, formatDate, formatDateTime, plural } from '../dashboard/format'
 import { todayIso } from '../dashboard/loadDashboard'
 import {
@@ -191,10 +189,6 @@ const props = defineProps({
   id: { type: String, required: true }
 })
 
-const VALID_ID = /^[1-9]\d*$/
-const INVALID_ID_MESSAGE = 'El identificador de la NC no es válido'
-const NOT_FOUND = 404
-
 const router = useRouter()
 
 // Si se llegó desde el cuadro de mando, "Volver" regresa a esa misma URL, con sus filtros.
@@ -204,31 +198,7 @@ const backTo =
     ? previous
     : { name: 'home' }
 
-const { data: nc, loading, error: loadError, reload } = useAsyncData(fetchIssue)
-
-const invalidId = computed(() => !VALID_ID.test(props.id))
-
-// Un id mal escrito o una NC que no existe no mejoran al repetir la petición: sin "Reintentar".
-const error = computed(() => {
-  if (invalidId.value) {
-    return { message: INVALID_ID_MESSAGE, retry: false }
-  }
-  if (!loadError.value) {
-    return null
-  }
-  return {
-    message: getErrorMessage(loadError.value),
-    retry: loadError.value?.response?.status !== NOT_FOUND
-  }
-})
-
-function load() {
-  if (!invalidId.value) {
-    reload(Number(props.id))
-  }
-}
-
-watch(() => props.id, load, { immediate: true })
+const { issue: nc, loading, error, reload } = useIssue(() => props.id)
 
 const daysLate = computed(() => daysBetween(nc.value.dueDate, todayIso()))
 
