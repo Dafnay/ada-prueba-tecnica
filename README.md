@@ -142,9 +142,9 @@ Las del cuadro de mando están en su [apartado](#qué-muestra-y-por-qué).
   - `router/`: las rutas exigen sesión y, al entrar, vuelven a la página que se pidió;
   - `dashboard/`: la carga, los filtros y el formato del cuadro de mando;
   - `constants/labels.js`: el texto en español de cada valor de la API (`OPEN` → "Abierta"), así ningún enum llega a la pantalla;
-  - `composables/`: la lógica con estado de las pantallas, como `useAsyncData` (una carga con su estado, su error y su reintento, quedándose solo con la última respuesta);
-  - `components/`: las piezas con estado propio o con nombre en el dominio, como el diálogo de cambio de estado (`IssueStatusDialog`) o la tarjeta de la auditoría (`IssueAuditCard`), que carga por su cuenta;
-  - `views/` y `layouts/`: las pantallas y la cabecera. El detalle de una NC solo compone sus piezas: carga con `useAsyncData` y delega el diálogo y la auditoría en sus componentes.
+  - `composables/`: la lógica con estado de las pantallas: `useAsyncData` (una carga con su estado, su error y su reintento, quedándose solo con la última respuesta) y `useRouteFilters` (los filtros guardados en la URL, que limpia los que no son válidos);
+  - `components/`: las piezas con estado propio o con nombre en el dominio: los filtros (`DashboardFilters`), las cifras clave (`DashboardKpiCards`) y "Requiere atención" (`DashboardAttentionTable`) del cuadro de mando, el diálogo de cambio de estado (`IssueStatusDialog`) y la tarjeta de la auditoría (`IssueAuditCard`), que carga por su cuenta;
+  - `views/` y `layouts/`: las pantallas y la cabecera. El cuadro de mando y el detalle de una NC solo componen sus piezas: cargan con `useAsyncData` y delegan en sus componentes.
 - **Pensado para escritorio, usable en el móvil.** El cuadro de mando se diseña para pantalla grande, pero todas las pantallas se usan desde 360 px de ancho sin scroll horizontal. Hay dos puntos de corte, 48rem y 64rem: en el móvil los filtros se pliegan y "Requiere atención" muestra menos columnas.
 - **Design system.** Los colores salen del preset de PrimeVue (`theme/`), y los espaciados, radios, anchos y tipografías son tokens propios (`styles/tokens.css`). stylelint rechaza cualquier valor suelto, así que el aspecto se cambia en un único sitio.
 - **Accesibilidad.** ESLint aplica las reglas de accesibilidad de Vue, y los e2e pasan axe (WCAG 2.1 AA) en cada pantalla, en escritorio y en móvil.
@@ -155,7 +155,7 @@ Las del cuadro de mando están en su [apartado](#qué-muestra-y-por-qué).
   - MockMvc, el back sobre H2 con las migraciones y el seed;
   - Playwright, los recorridos completos contra la API real.
 - **Stack.** JavaScript y PrimeVue 4, como el material recibido.
-- **Git.** Cada funcionalidad (login, cuadro de mando, detalle, cambio de estado y agregados) se desarrolló en su propia rama y entró en `develop` con un commit de merge, así la historia muestra cada una como un bloque. Dentro de cada rama, cada commit es un paso completo con todos los tests pasando. La entrega pasa de `develop` a `main` por la rama `release/1.0.0`, con la etiqueta `v1.0.0`.
+- **Git.** Cada funcionalidad (login, cuadro de mando, detalle, cambio de estado, agregados y la organización del front en composables y componentes) se desarrolló en su propia rama y entró en `develop` con un commit de merge, así la historia muestra cada una como un bloque. Dentro de cada rama, cada commit es un paso completo con todos los tests pasando. Cada entrega pasa de `develop` a `main` por su rama `release/`, con su etiqueta: la primera, por `release/1.0.0` con `v1.0.0`.
 
 ## Tests y calidad
 
@@ -181,7 +181,7 @@ npm --prefix frontend test
 
 Cada test unitario vive junto al fichero que prueba, con el mismo nombre y el sufijo `.spec.js` (`src/stores/auth.js` → `src/stores/auth.spec.js`). Así, aunque el proyecto crezca, el test de un fichero se encuentra siempre a su lado y se mueve o se borra con él. Vitest recoge todo lo que case con `src/**/*.spec.js`.
 
-Lint (ESLint 10 con las reglas recomendadas de Vue y de accesibilidad; no admite ni errores ni avisos):
+Lint (ESLint 10 con las reglas recomendadas de Vue y de accesibilidad, y un máximo de líneas por bloque en cada `.vue`: 200 en la plantilla y 150 en el script y en los estilos; no admite ni errores ni avisos):
 
 ```bash
 npm --prefix frontend run lint
@@ -251,8 +251,12 @@ En total: 39 tests en el back, 73 en el front y 14 e2e, que corren en escritorio
 | `api/issues.spec.js` | La carga del listado por páginas, con los filtros y los parámetros repetidos |
 | `auth/unauthorized.spec.js` | Que un 401 de sesión caducada borra la sesión y lleva al login, volviendo luego a la misma página |
 | `components/BreakdownTable.spec.js` | La tabla del desglose: una fila por grupo con su barra, y el mensaje sin datos |
+| `components/DashboardAttentionTable.spec.js` | "Requiere atención": 10 filas por página, cada una con el enlace a su NC y el responsable |
+| `components/DashboardFilters.spec.js` | Que si los hoteles no cargan, el filtro de hotel lo dice y queda desactivado |
+| `components/DashboardKpiCards.spec.js` | Las cifras clave con su formato, y "—" cuando no hay datos |
 | `components/IssueAuditCard.spec.js` | Que si la auditoría no carga, la tarjeta enseña la plantilla y lo dice |
 | `composables/useAsyncData.spec.js` | Que, con varias cargas en marcha, solo se queda la última respuesta |
+| `composables/useRouteFilters.spec.js` | Que una URL con filtros no válidos se limpia y avisa una sola vez, y que cambiar un filtro cambia la URL |
 | `dashboard/filters.spec.js` | Que los filtros de la URL solo dejan pasar valores válidos, de ida y de vuelta |
 | `dashboard/format.spec.js` | Números, porcentajes, plurales y fechas en español |
 | `dashboard/loadDashboard.spec.js` | Cómo se combinan los agregados y las vencidas en lo que pinta el cuadro de mando, y la fecha local |
@@ -261,7 +265,7 @@ En total: 39 tests en el back, 73 en el front y 14 e2e, que corren en escritorio
 | `router/redirect.spec.js` | Que la vuelta tras el login solo acepta rutas internas |
 | `router/router.spec.js` | Las rutas protegidas y el aviso de sesión caducada |
 | `stores/auth.spec.js` | La sesión: cómo se guarda, se recupera y se descarta cuando caduca |
-| `views/DashboardView.spec.js` | El cuadro de mando: cifras, carga, errores con reintento, paginación de "Requiere atención" y filtros desde la URL |
+| `views/DashboardView.spec.js` | El cuadro de mando: carga, errores con reintento y que los filtros de la URL mandan en la carga |
 | `views/IssueDetailView.spec.js` | El detalle: datos e historial, errores, y que tras cambiar el estado se pinta la respuesta sin volver a pedir la auditoría |
 | `views/LoginView.spec.js` | El login: envío, validación, errores accesibles, vuelta a la página pedida y aviso de sesión caducada |
 
@@ -294,7 +298,7 @@ Content-Type: application/json
 
 - **Evolución mensual en el cuadro de mando.** NC abiertas y cerradas por mes, como un desglose más del endpoint de agregados, agrupando por mes, y un gráfico de barras.
 - **Vista por persona.** Pulsar un responsable en el desglose y ver sus NC con el retraso de cada una. Haría falta un filtro `responsable` en `GET /api/issues`, añadido como los demás filtros, y la vista en el front.
-- **Storybook.** Extraer como componentes las tarjetas de cifras y el diálogo de cambio de estado, que hoy forman parte de sus pantallas, y ver cada componente aislado (también la tabla del desglose) en todos sus estados, con la comprobación de accesibilidad.
+- **Storybook.** Ver cada componente aislado (las cifras, la tabla de "Requiere atención", el diálogo de cambio de estado…) en todos sus estados, con la comprobación de accesibilidad.
 - **Los e2e en la integración continua.** Un job más en `ci.yml` que levante la API con `docker compose`, espere a que responda, instale Chromium y lance las pruebas.
 
 ## API ya implementada
