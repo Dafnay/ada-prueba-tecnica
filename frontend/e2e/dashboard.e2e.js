@@ -231,3 +231,48 @@ test('la pregunta de ejemplo del README', async ({ page }, testInfo) => {
   await expect(page.getByRole('combobox', { name: 'Prioridad' })).toHaveText('Crítica')
   await expect(page.getByRole('combobox', { name: 'Hotel' })).toHaveText(topHotel)
 })
+
+test('cambia el estado de una NC y la vuelve a abrir', async ({ page }, testInfo) => {
+  await openDashboard(page)
+
+  // Una NC abierta de prioridad baja, distinta en cada proyecto: los dos corren a la vez y los
+  // demás e2e trabajan con las críticas. El ciclo completo la deja abierta otra vez.
+  const token = await page.evaluate(() => localStorage.getItem('ada_token'))
+  const response = await page.request.get('/api/issues?status=OPEN&priority=LOW&size=2', {
+    headers: { Authorization: `Bearer ${token}` }
+  })
+  const candidates = (await response.json()).content
+  const id = candidates[testInfo.project.name === 'mobile' ? 1 : 0].id
+  await page.goto(`/issues/${id}`)
+
+  const status = page.locator('.issue__tags > *').first()
+  const events = page.locator('section[aria-labelledby="history-title"] li')
+  const dialog = page.getByRole('dialog')
+  await expect(status).toHaveText('Abierta')
+  const before = await events.count()
+
+  await page.getByRole('button', { name: 'Pasar a en curso' }).click()
+  await expect(dialog).toBeVisible()
+  await expectNoSeriousA11yViolations(page)
+  await expectNoHorizontalScroll(page)
+  await dialog.getByRole('button', { name: 'Pasar a en curso' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(status).toHaveText('En curso')
+  await expect(events).toHaveCount(before + 1)
+
+  await page.getByRole('button', { name: 'Cerrar la NC' }).click()
+  await dialog.getByRole('button', { name: 'Cerrar la NC' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(status).toHaveText('Cerrada')
+
+  await page.getByRole('button', { name: 'Reabrir la NC' }).click()
+  await dialog.getByRole('button', { name: 'Reabrir la NC' }).click()
+  await expect(dialog.getByText('Para reabrir hace falta un comentario')).toBeVisible()
+  await dialog.getByLabel('Comentario').fill('Reaparece en la revisión')
+  await dialog.getByRole('button', { name: 'Reabrir la NC' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(status).toHaveText('Abierta')
+  await expect(events).toHaveCount(before + 3)
+  await expect(events.last()).toContainText('eneko.irigoyen')
+  await expect(events.last()).toContainText('Reaparece en la revisión')
+})

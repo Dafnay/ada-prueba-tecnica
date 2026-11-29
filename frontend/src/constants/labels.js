@@ -6,6 +6,20 @@ export const STATUS_LABELS = {
   CLOSED: 'Cerrada'
 }
 
+// Ciclo de vida de una NC: el único estado al que se puede pasar desde cada uno.
+export const NEXT_STATUS = {
+  OPEN: 'IN_PROGRESS',
+  IN_PROGRESS: 'CLOSED',
+  CLOSED: 'OPEN'
+}
+
+// Texto del botón que lleva al siguiente estado, según el estado actual.
+export const STATUS_ACTION_LABELS = {
+  OPEN: 'Pasar a en curso',
+  IN_PROGRESS: 'Cerrar la NC',
+  CLOSED: 'Reabrir la NC'
+}
+
 export const PRIORITY_LABELS = {
   LOW: 'Baja',
   MEDIUM: 'Media',

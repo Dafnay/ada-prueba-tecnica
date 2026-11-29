@@ -110,6 +110,7 @@ Desde la tabla "Requiere atención" del cuadro de mando, cada título abre su NC
 - **Datos.** La descripción, la sección, el responsable y las fechas de apertura, objetivo y cierre.
 - **Historial.** Una línea de tiempo con cada cambio de estado: de cuál a cuál, cuándo, quién lo hizo y su comentario.
 - **Hotel y auditoría de origen.** El hotel con su ciudad, y la auditoría con su puntuación, plantilla, fecha, auditor y estado.
+- **Cambio de estado.** El botón junto a las etiquetas lleva al siguiente estado del ciclo: "Pasar a en curso" en una abierta, "Cerrar la NC" en una en curso y "Reabrir la NC" en una cerrada. Abre un diálogo con un comentario, opcional salvo al reabrir; al confirmar, la cabecera, los datos y el historial se actualizan, y el cambio queda en el historial con el usuario de la sesión.
 
 "Volver al cuadro de mando" devuelve al cuadro con los mismos filtros con los que se salió. Un identificador que no es un número o una NC que no existe se indican con un mensaje en la propia página.
 
@@ -214,3 +215,28 @@ Content-Type: application/json
 | `GET` | `/api/audits` |
 
 Plus opcional (ver enunciado): un endpoint de agregados para el cuadro de mando y `PATCH /api/issues/{id}/status`. El front se puede completar entero con la API ya implementada.
+
+## Cambio de estado (API)
+
+`PATCH /api/issues/{id}/status`, con el token en `Authorization: Bearer <token>`:
+
+```json
+{ "status": "IN_PROGRESS", "comentario": "Se asigna a mantenimiento" }
+```
+
+- **Transiciones.** Abierta → en curso → cerrada, y cerrada → abierta. Para reabrir hace falta un comentario; en las demás es opcional. Tiene 1000 caracteres como mucho.
+- **`closedAt`.** Se rellena al cerrar y vuelve a vacío al reabrir.
+- **Historial.** Cada cambio añade una fila con el estado de origen y el de destino, el usuario del token, la hora y el comentario.
+- **Respuesta.** 200 con la NC actualizada, igual que `GET /api/issues/{id}`.
+- **Errores**, con el formato de error de la API (`status`, `code` y `message`):
+
+| HTTP | `code` | Cuándo |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | Falta `status` o el comentario pasa de 1000 caracteres |
+| 400 | `COMMENT_REQUIRED` | Se reabre sin comentario |
+| 401 | `UNAUTHORIZED` | Sin token o con el token caducado |
+| 404 | `RESOURCE_NOT_FOUND` | La NC no existe |
+| 409 | `INVALID_TRANSITION` | El cambio no sigue el ciclo, por ejemplo de abierta a cerrada |
+| 409 | `STATUS_UNCHANGED` | La NC ya está en ese estado |
+
+Está documentado en Swagger: http://localhost:8080/swagger-ui.html.

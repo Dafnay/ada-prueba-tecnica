@@ -37,23 +37,95 @@
         <h1 class="issue__title">
           {{ nc.titulo }}
         </h1>
-        <div class="issue__tags">
-          <Tag
-            :value="label(STATUS_LABELS, nc.estado)"
-            :severity="STATUS_SEVERITY[nc.estado]"
+        <div class="issue__status">
+          <div class="issue__tags">
+            <Tag
+              :value="label(STATUS_LABELS, nc.estado)"
+              :severity="STATUS_SEVERITY[nc.estado]"
+            />
+            <Tag
+              :value="label(PRIORITY_LABELS, nc.prioridad)"
+              :severity="PRIORITY_SEVERITY[nc.prioridad]"
+            />
+            <span
+              v-if="nc.overdue"
+              class="issue__late"
+            >
+              Vencida hace {{ plural(daysLate, 'día', 'días') }}
+            </span>
+          </div>
+          <Button
+            v-if="NEXT_STATUS[nc.estado]"
+            :label="STATUS_ACTION_LABELS[nc.estado]"
+            @click="openStatusDialog"
           />
-          <Tag
-            :value="label(PRIORITY_LABELS, nc.prioridad)"
-            :severity="PRIORITY_SEVERITY[nc.prioridad]"
-          />
-          <span
-            v-if="nc.overdue"
-            class="issue__late"
-          >
-            Vencida hace {{ plural(daysLate, 'día', 'días') }}
-          </span>
         </div>
       </header>
+
+      <Dialog
+        v-model:visible="dialogVisible"
+        :header="change?.action"
+        modal
+        :closable="false"
+        :close-on-escape="!saving"
+        :draggable="false"
+        class="issue-status-dialog"
+        @show="focusComment"
+      >
+        <div
+          v-if="change"
+          class="issue__form"
+        >
+          <p class="issue__meta">
+            Pasa de «{{ label(STATUS_LABELS, change.from) }}» a «{{ label(STATUS_LABELS, change.to) }}».
+            El cambio queda en el historial con tu usuario.
+          </p>
+          <div class="issue__comment">
+            <label for="status-comment">
+              Comentario<span v-if="!change.reopening"> (opcional)</span>
+            </label>
+            <Textarea
+              id="status-comment"
+              ref="commentInput"
+              v-model="comment"
+              rows="4"
+              maxlength="1000"
+              fluid
+              :placeholder="change.reopening ? 'Por qué se reabre' : 'Qué se ha hecho'"
+              :invalid="commentInvalid"
+              :aria-describedby="commentInvalid ? 'status-comment-error' : undefined"
+            />
+            <Message
+              v-if="commentInvalid"
+              id="status-comment-error"
+              severity="error"
+              size="small"
+              variant="simple"
+            >
+              Para reabrir hace falta un comentario
+            </Message>
+          </div>
+          <Message
+            v-if="saveError"
+            severity="error"
+          >
+            {{ saveError }}
+          </Message>
+          <div class="issue__actions">
+            <Button
+              label="Cancelar"
+              severity="secondary"
+              :disabled="saving"
+              @click="dialogVisible = false"
+            />
+            <Button
+              :label="change.action"
+              :loading="saving"
+              @click="confirmStatus"
+            />
+          </div>
+        </div>
+      </Dialog>
 
       <div class="issue__body">
         <div class="issue__column">
@@ -194,24 +266,28 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
 import Tag from 'primevue/tag'
+import Textarea from 'primevue/textarea'
 import Timeline from 'primevue/timeline'
 import { fetchAudit } from '../api/audits'
 import { getErrorMessage } from '../api/errors'
-import { fetchIssue } from '../api/issues'
+import { changeIssueStatus, fetchIssue } from '../api/issues'
 import { daysBetween } from '../dashboard/computeDashboard'
 import { formatDate, formatDateTime, plural } from '../dashboard/format'
 import { todayIso } from '../dashboard/loadDashboard'
 import {
   AUDIT_STATUS_LABELS,
+  NEXT_STATUS,
   PRIORITY_LABELS,
   PRIORITY_SEVERITY,
   SECTION_LABELS,
+  STATUS_ACTION_LABELS,
   STATUS_LABELS,
   STATUS_SEVERITY,
   label
@@ -289,6 +365,53 @@ const fields = computed(() => [
   { label: 'NC', value: `#${nc.value.id}` }
 ])
 
+const dialogVisible = ref(false)
+const change = ref(null)
+const comment = ref('')
+const commentMissing = ref(false)
+const saving = ref(false)
+const saveError = ref(null)
+
+const commentInput = ref(null)
+
+const commentInvalid = computed(() => commentMissing.value && !comment.value.trim())
+
+// El cambio se fija al abrir el diálogo: así su título no cambia mientras se cierra.
+function openStatusDialog() {
+  const from = nc.value.estado
+  const to = NEXT_STATUS[from]
+  change.value = { from, to, action: STATUS_ACTION_LABELS[from], reopening: to === 'OPEN' }
+  comment.value = ''
+  commentMissing.value = false
+  saveError.value = null
+  dialogVisible.value = true
+}
+
+// Al abrirse, el foco va al comentario, el primer campo del diálogo.
+async function focusComment() {
+  await nextTick()
+  commentInput.value?.$el.focus()
+}
+
+// La respuesta trae la NC ya actualizada, con su historial: no hace falta volver a pedirla.
+async function confirmStatus() {
+  const comentario = comment.value.trim()
+  if (change.value.reopening && !comentario) {
+    commentMissing.value = true
+    return
+  }
+  saving.value = true
+  saveError.value = null
+  try {
+    nc.value = await changeIssueStatus(nc.value.id, change.value.to, comentario || null)
+    dialogVisible.value = false
+  } catch (changeError) {
+    saveError.value = getErrorMessage(changeError)
+  } finally {
+    saving.value = false
+  }
+}
+
 function transition(event) {
   const to = label(STATUS_LABELS, event.toStatus)
   return event.fromStatus ? `${label(STATUS_LABELS, event.fromStatus)} → ${to}` : to
@@ -326,6 +449,13 @@ function transition(event) {
 }
 .issue__title {
   font-size: var(--app-font-size-xl);
+}
+.issue__status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+  align-items: center;
+  justify-content: space-between;
 }
 .issue__tags {
   display: flex;
@@ -398,6 +528,20 @@ function transition(event) {
   color: var(--p-text-muted-color);
   font-size: var(--app-font-size-sm);
 }
+.issue__form,
+.issue__comment {
+  display: grid;
+  gap: var(--app-space-2);
+}
+.issue__form {
+  gap: var(--app-space-4);
+}
+.issue__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-2);
+  justify-content: flex-end;
+}
 /* La línea de tiempo va pegada a la izquierda: sin la columna opuesta, que PrimeVue reserva vacía. */
 .issue__timeline :deep(.p-timeline-event-opposite) {
   display: none;
@@ -420,5 +564,13 @@ function transition(event) {
   .issue__body {
     grid-template-columns: minmax(0, 3fr) minmax(0, 1.3fr);
   }
+}
+</style>
+
+<!-- El diálogo se pinta al final del <body>, fuera del alcance de los estilos scoped. -->
+<style>
+.issue-status-dialog {
+  max-width: var(--app-width-narrow);
+  margin: var(--app-space-4);
 }
 </style>
